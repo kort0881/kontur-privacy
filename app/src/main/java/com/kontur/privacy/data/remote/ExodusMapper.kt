@@ -33,7 +33,7 @@ object ExodusMapper {
         raw: Map<String, JsonElement>,
         json: Json,
     ): List<Tracker> {
-        val element: JsonElement? = raw[packageName]
+        val element: JsonElement = raw[packageName]
             ?: raw.values.firstOrNull { it is JsonObject && it.contains("trackers") }
             ?: return emptyList()
         val details = runCatching {

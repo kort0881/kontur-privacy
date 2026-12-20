@@ -128,3 +128,4 @@ class RiskRepositoryImpl @Inject constructor(
                 hasVerdictInDatabase = verdict != null,
             )
         }
+}

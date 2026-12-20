@@ -101,7 +101,7 @@ object AppModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): KonturDatabase =
         Room.databaseBuilder(context, KonturDatabase::class.java, "kontur.db")
-            .fallbackToDestructiveMigration()
+            .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 
     @Provides
