@@ -159,8 +159,9 @@ fun DossierScreen(
                 var showDeleteOffer by remember { mutableStateOf(false) }
                 var showManualHint by remember { mutableStateOf(false) }
                 var safeMessage by remember { mutableStateOf<String?>(null) }
+                val liteMode = remember { SafeProfileManager.isLiteMode(context) }
 
-                if (safeReady) {
+                if (safeReady && !liteMode) {
                     Button(
                         onClick = {
                             when (SafeProfileManager.moveToSafe(context, report.packageName, report.appLabel)) {
@@ -191,7 +192,7 @@ fun DossierScreen(
                         onClick = { showManualHint = true },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Ограничить права вручную")
+                        Text(if (liteMode) "Контроль разрешений" else "Ограничить права вручную")
                     }
                 }
 
@@ -220,11 +221,15 @@ fun DossierScreen(
                 if (showManualHint) {
                     AlertDialog(
                         onDismissRequest = { showManualHint = false },
-                        title = { Text("Ограничить права вручную") },
+                        title = { Text("Контроль разрешений") },
                         text = {
                             Text(
-                                "Отключите лишние разрешения: «Контакты», «Геолокация», «Микрофон». " +
-                                    "Если приложению они не нужны для работы — выключите и «Камеру» с «Файлами».",
+                                "Откройте настройки приложения и выключите лишние тумблеры:\n" +
+                                    "• Контакты — зачем приложению ваша адресная книга\n" +
+                                    "• Геолокация — оставьте только для карт и такси\n" +
+                                    "• Микрофон — только для мессенджеров и диктофона\n" +
+                                    "• Фоновая работа — «Ограничить фоновую активность» / запрет автозапуска\n" +
+                                    "Если приложению это не нужно для работы — выключите и «Камеру» с «Файлами».",
                             )
                         },
                         confirmButton = {

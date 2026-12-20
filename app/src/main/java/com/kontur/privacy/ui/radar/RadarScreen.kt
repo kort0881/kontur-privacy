@@ -36,12 +36,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -369,6 +371,8 @@ private fun SafeBlock() {
     val lifecycleOwner = LocalLifecycleOwner.current
     var status by remember { mutableStateOf(SafeProfileManager.getStatus(context)) }
     var apps by remember { mutableStateOf(SafeProfileManager.listSafeApps(context)) }
+    var liteMode by remember { mutableStateOf(SafeProfileManager.isLiteMode(context)) }
+    var showProvisionHint by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(lifecycleOwner) {
@@ -376,6 +380,7 @@ private fun SafeBlock() {
             if (event == Lifecycle.Event.ON_RESUME) {
                 status = SafeProfileManager.getStatus(context)
                 apps = SafeProfileManager.listSafeApps(context)
+                liteMode = SafeProfileManager.isLiteMode(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -406,20 +411,43 @@ private fun SafeBlock() {
                 )
 
                 !status.hasManagedProfile -> {
-                    Text(
-                        text = "Отдельный рабочий профиль изолирует подозрительные приложения: " +
-                            "у них нет доступа к вашим данным, а в фоне их можно усыпить совсем.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Button(
-                        onClick = {
-                            if (!SafeProfileManager.provision(context)) {
-                                message = "Не удалось открыть создание профиля"
-                            }
-                        },
-                    ) {
-                        Text("Создать Сейф")
+                    if (liteMode) {
+                        Text(
+                            text = "Включён режим «Контроль разрешений»: изолировать приложения " +
+                                "в рабочий профиль прошивка не даёт. Открывайте досье и отключайте " +
+                                "лишние права (Контакты, Геолокация, Микрофон, Фоновая работа).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(onClick = {
+                            SafeProfileManager.setLiteMode(context, false)
+                            liteMode = false
+                        }) { Text("Выключить режим") }
+                    } else if (status.provisionFailed) {
+                        Text(
+                            text = "Создать Сейф не удалось: похоже, прошивка не разрешает рабочий профиль. " +
+                                "Можно включить «Контроль разрешений» — досье приложений откроет настройки " +
+                                "прав с чек-листом, что выключить.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = {
+                                SafeProfileManager.setLiteMode(context, true)
+                                liteMode = true
+                            }) { Text("Контроль разрешений") }
+                            OutlinedButton(onClick = { showProvisionHint = true }) { Text("Попробовать снова") }
+                        }
+                    } else {
+                        Text(
+                            text = "Отдельный рабочий профиль изолирует подозрительные приложения: " +
+                                "у них нет доступа к вашим данным, а в фоне их можно усыпить совсем.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Button(onClick = { showProvisionHint = true }) {
+                            Text("Создать Сейф")
+                        }
                     }
                 }
 
@@ -479,6 +507,33 @@ private fun SafeBlock() {
                 )
             }
         }
+    }
+
+    if (showProvisionHint) {
+        AlertDialog(
+            onDismissRequest = { showProvisionHint = false },
+            title = { Text("Перед созданием Сейфа") },
+            text = {
+                Text(
+                    "Если система выдаст ошибку при создании Сейфа:\n" +
+                        "1) Проверьте, не создана ли уже на телефоне «Защищённая папка» (Samsung) " +
+                        "или «Второе пространство» (Xiaomi);\n" +
+                        "2) На некоторых прошивках перед созданием профиля нужно временно выйти " +
+                        "из Google-аккаунта в настройках телефона (после создания можно войти обратно).",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showProvisionHint = false
+                    if (!SafeProfileManager.provision(context)) {
+                        message = "Не удалось открыть мастер создания профиля"
+                    }
+                }) { Text("Запустить мастер") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showProvisionHint = false }) { Text("Отмена") }
+            },
+        )
     }
 }
 

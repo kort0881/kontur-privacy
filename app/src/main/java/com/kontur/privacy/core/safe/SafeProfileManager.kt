@@ -45,6 +45,7 @@ object SafeProfileManager {
         val managedByUs: Boolean,
         val ready: Boolean,
         val reason: String? = null,
+        val provisionFailed: Boolean = false,
     )
 
     data class SafeApp(
@@ -86,10 +87,12 @@ object SafeProfileManager {
         }
         val profile = managedProfile(context)
         val hasProfile = profile != null
+        if (hasProfile) clearProvisionAttempt(context)
         val ownerHere = runCatching { dpm(context)?.isProfileOwnerApp(context.packageName) == true }
             .getOrDefault(false)
         val installedInProfile = if (profile != null) isAppInProfile(context, context.packageName, profile) else false
         val managedByUs = ownerHere || installedInProfile
+        val attempted = wasProvisionAttempted(context)
         if (hasProfile && !managedByUs) {
             return SafeStatus(
                 supported = true,
@@ -97,6 +100,7 @@ object SafeProfileManager {
                 managedByUs = false,
                 ready = false,
                 reason = "Рабочий профиль уже занят другой программой",
+                provisionFailed = attempted,
             )
         }
         return SafeStatus(
@@ -105,6 +109,7 @@ object SafeProfileManager {
             managedByUs = managedByUs,
             ready = hasProfile && managedByUs,
             reason = if (hasProfile) null else "Сейф ещё не создан",
+            provisionFailed = !hasProfile && attempted,
         )
     }
 
@@ -113,17 +118,43 @@ object SafeProfileManager {
         val activity = context.findActivity() ?: return false
         val admin = ComponentName(context, SafeAdminReceiver::class.java)
         val intent = Intent(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE).apply {
+            // PACKAGE_NAME deprecated и не принимается с Android 10 — только COMPONENT_NAME.
             putExtra(DevicePolicyManager.EXTRA_PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME, admin)
-            putExtra(DevicePolicyManager.EXTRA_PROVISIONING_DEVICE_ADMIN_PACKAGE_NAME, context.packageName)
             putExtra("android.app.extra.PROVISIONING_PROFILE_NAME", PROFILE_NAME)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                putExtra(DevicePolicyManager.EXTRA_PROVISIONING_SKIP_ENCRYPTION, true)
-            }
+            putExtra(DevicePolicyManager.EXTRA_PROVISIONING_SKIP_ENCRYPTION, true)
         }
         return runCatching {
+            markProvisionAttempt(context)
             activity.startActivityForResult(intent, REQUEST_PROVISION)
             true
         }.getOrDefault(false)
+    }
+
+    /** Пользователь включил «Контроль разрешений» вместо рабочего профиля. */
+    fun isLiteMode(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_LITE_MODE, false)
+
+    fun setLiteMode(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_LITE_MODE, enabled).apply()
+    }
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun markProvisionAttempt(context: Context) {
+        prefs(context).edit().putLong(KEY_PROVISION_ATTEMPT_TS, System.currentTimeMillis()).apply()
+    }
+
+    private fun clearProvisionAttempt(context: Context) {
+        prefs(context).edit().remove(KEY_PROVISION_ATTEMPT_TS).apply()
+    }
+
+    /** Провижининг пытались запустить, но профиля так и нет — прошивка, скорее всего, блокирует. */
+    private fun wasProvisionAttempted(context: Context): Boolean {
+        val ts = prefs(context).getLong(KEY_PROVISION_ATTEMPT_TS, 0L)
+        if (ts == 0L) return false
+        // Даём мастеру время: считаем попытку провалившейся через 20 секунд.
+        return System.currentTimeMillis() - ts > 20_000L
     }
 
     /** Список приложений, установленных в «Сейфе» (рабочем профиле). */
@@ -242,6 +273,9 @@ object SafeProfileManager {
     enum class MoveOutcome { STARTED, ALREADY_IN_SAFE, NOT_READY, FAILED }
 
     const val REQUEST_PROVISION = 4201
+    private const val PREFS = "kontur_safe"
+    private const val KEY_LITE_MODE = "lite_mode"
+    private const val KEY_PROVISION_ATTEMPT_TS = "provision_attempt_ts"
 
     private fun Context.findActivity(): Activity? {
         var ctx: Context? = this

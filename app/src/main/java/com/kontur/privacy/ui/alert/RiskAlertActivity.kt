@@ -160,7 +160,7 @@ class RiskAlertActivity : ComponentActivity() {
                     onLimitManually = {
                         Toast.makeText(
                             this@RiskAlertActivity,
-                            "Отключите лишние доступы: Контакты, Геолокация, Микрофон",
+                            "Отключите лишние доступы: Контакты, Геолокация, Микрофон, Фоновая работа",
                             Toast.LENGTH_LONG,
                         ).show()
                         SafeProfileManager.openPermissionsSettings(this@RiskAlertActivity, packageName)
@@ -284,7 +284,7 @@ private fun RiskAlertContent(
                             onClick = onLimitManually,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("Ограничить права вручную")
+                            Text("Контроль разрешений")
                         }
                     }
                 }
