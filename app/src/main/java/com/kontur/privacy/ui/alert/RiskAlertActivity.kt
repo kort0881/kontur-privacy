@@ -28,6 +28,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,12 +61,16 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.kontur.privacy.MainActivity
 import com.kontur.privacy.core.notify.NewAppNotifier
+import com.kontur.privacy.core.safe.SafePermissionAudit
 import com.kontur.privacy.core.safe.SafeProfileManager
 import com.kontur.privacy.domain.model.AppRiskReport
 import com.kontur.privacy.domain.model.RiskLevel
 import com.kontur.privacy.domain.repository.RiskRepository
+import com.kontur.privacy.ui.theme.KonturBrand
+import com.kontur.privacy.ui.theme.KonturBorder
 import com.kontur.privacy.ui.theme.KonturTheme
 import com.kontur.privacy.ui.theme.riskColor
+import com.kontur.privacy.ui.theme.riskContainerColor
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.flow.firstOrNull
@@ -132,37 +137,74 @@ class RiskAlertActivity : ComponentActivity() {
                         finish()
                     },
                     onHideInSafe = {
-                        val label = report?.appLabel ?: label
-                        when (SafeProfileManager.moveToSafe(this@RiskAlertActivity, packageName, label)) {
-                            SafeProfileManager.MoveOutcome.STARTED -> {
+                        val appLabel = report?.appLabel ?: label
+                        when {
+                            SafeProfileManager.isXiaomiDevice() -> {
+                                SafeProfileManager.openXiaomiSecondSpace(this@RiskAlertActivity)
                                 Toast.makeText(
                                     this@RiskAlertActivity,
-                                    "Открываем установку в Сейфе. Копию в основном телефоне можно удалить.",
+                                    "Откройте Второе пространство Xiaomi, задайте пароль и установите " +
+                                        "туда ${appLabel.ifEmpty { "приложение" }}.",
                                     Toast.LENGTH_LONG,
                                 ).show()
                                 finish()
                             }
-                            SafeProfileManager.MoveOutcome.ALREADY_IN_SAFE -> {
-                                SafeProfileManager.offerDeleteFromPersonal(this@RiskAlertActivity, packageName)
-                                finish()
-                            }
-                            else -> {
+                            SafeProfileManager.isSamsungDevice() &&
+                                !SafeProfileManager.getStatus(this@RiskAlertActivity).ready -> {
+                                SafeProfileManager.openSamsungSecureFolder(this@RiskAlertActivity)
                                 Toast.makeText(
                                     this@RiskAlertActivity,
-                                    "Сейф недоступен — откроем настройки разрешений",
+                                    "Откройте Защищённую папку Samsung, задайте пароль и установите " +
+                                        "туда ${appLabel.ifEmpty { "приложение" }}.",
                                     Toast.LENGTH_LONG,
                                 ).show()
-                                SafeProfileManager.openPermissionsSettings(this@RiskAlertActivity, packageName)
                                 finish()
+                            }
+                            else -> when (
+                                SafeProfileManager.moveToSafe(this@RiskAlertActivity, packageName, appLabel)
+                            ) {
+                                SafeProfileManager.MoveOutcome.STARTED -> {
+                                    Toast.makeText(
+                                        this@RiskAlertActivity,
+                                        "Открываем установку в Сейфе. Копию в основном телефоне можно удалить.",
+                                        Toast.LENGTH_LONG,
+                                    ).show()
+                                    finish()
+                                }
+                                SafeProfileManager.MoveOutcome.ALREADY_IN_SAFE -> {
+                                    SafeProfileManager.offerDeleteFromPersonal(this@RiskAlertActivity, packageName)
+                                    finish()
+                                }
+                                else -> {
+                                    if (SafeProfileManager.canOfferPrivateSpace(this@RiskAlertActivity)) {
+                                        SafeProfileManager.openPrivacySettings(this@RiskAlertActivity)
+                                        Toast.makeText(
+                                            this@RiskAlertActivity,
+                                            "Откройте «Частное пространство», задайте пароль и установите " +
+                                                "приложение туда.",
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    } else {
+                                        Toast.makeText(
+                                            this@RiskAlertActivity,
+                                            "Сейф недоступен — откроем настройки разрешений",
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                        SafeProfileManager.openPermissionsSettings(
+                                            this@RiskAlertActivity,
+                                            packageName,
+                                        )
+                                    }
+                                    finish()
+                                }
                             }
                         }
                     },
                     onLimitManually = {
-                        Toast.makeText(
-                            this@RiskAlertActivity,
-                            "Отключите лишние доступы: Контакты, Геолокация, Микрофон, Фоновая работа",
-                            Toast.LENGTH_LONG,
-                        ).show()
+                        val audit = SafePermissionAudit.audit(this@RiskAlertActivity, packageName)
+                        val message = audit.grantedWarning
+                            ?: "Отключите лишние доступы: Контакты, Геолокация, Микрофон, Фоновая работа"
+                        Toast.makeText(this@RiskAlertActivity, message, Toast.LENGTH_LONG).show()
                         SafeProfileManager.openPermissionsSettings(this@RiskAlertActivity, packageName)
                         finish()
                     },
@@ -197,15 +239,23 @@ private fun RiskAlertContent(
     ) {
         Surface(
             color = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(20.dp),
-            tonalElevation = 3.dp,
+            shape = RoundedCornerShape(16.dp),
+            tonalElevation = 0.dp,
             shadowElevation = 8.dp,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, KonturBorder, RoundedCornerShape(16.dp)),
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                Text(
+                    text = KonturBrand.SIGNATURE,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
                 if (report == null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -245,9 +295,14 @@ private fun RiskAlertContent(
                     RiskLevel.LOW -> "🟢 Низкий риск"
                 }
                 Surface(
-                    color = riskColor(report.riskLevel),
-                    contentColor = Color.White,
+                    color = riskContainerColor(report.riskLevel),
+                    contentColor = riskColor(report.riskLevel),
                     shape = RoundedCornerShape(50),
+                    modifier = Modifier.border(
+                        1.dp,
+                        riskColor(report.riskLevel).copy(alpha = 0.35f),
+                        RoundedCornerShape(50),
+                    ),
                 ) {
                     Text(
                         text = badgeText,
@@ -269,23 +324,48 @@ private fun RiskAlertContent(
 
                 if (report.riskLevel == RiskLevel.HIGH || report.riskLevel == RiskLevel.MEDIUM) {
                     val safeContext = LocalContext.current
+                    val isXiaomi = remember { SafeProfileManager.isXiaomiDevice() }
+                    val isSamsung = remember { SafeProfileManager.isSamsungDevice() }
                     val safeReady = remember(report.packageName) {
                         SafeProfileManager.getStatus(safeContext).ready
                     }
-                    if (safeReady) {
-                        Button(
-                            onClick = onHideInSafe,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text("Спрятать в Сейф")
-                        }
-                    } else {
-                        OutlinedButton(
-                            onClick = onLimitManually,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text("Контроль разрешений")
-                        }
+                    val oemFallback = isXiaomi || (isSamsung && !safeReady)
+                    Button(
+                        onClick = onHideInSafe,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Спрятать в Сейф")
+                    }
+                    OutlinedButton(
+                        onClick = onLimitManually,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            if (safeReady && !oemFallback) "Контроль разрешений"
+                            else "Ограничить здесь (Лайт-Сейф)",
+                        )
+                    }
+                    if (oemFallback) {
+                        Text(
+                            text = if (isXiaomi) {
+                                "На Xiaomi/HyperOS рабочий профиль заблокирован прошивкой — " +
+                                    "используем «Второе пространство»."
+                            } else {
+                                "Рабочий профиль недоступен — используем «Защищённую папку» Samsung."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else if (!safeReady) {
+                        Text(
+                            text = if (SafeProfileManager.canOfferPrivateSpace(safeContext)) {
+                                "Рабочий профиль недоступен — откроем «Частное пространство» Android 15."
+                            } else {
+                                "Рабочий профиль недоступен — ограничим права вручную."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
 

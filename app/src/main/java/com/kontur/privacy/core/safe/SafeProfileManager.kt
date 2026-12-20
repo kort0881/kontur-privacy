@@ -50,6 +50,24 @@ object SafeProfileManager {
             "производителя — это ограничение прошивки, а не сбой приложения."
 
     private const val FEATURE_PRIVATE_SPACE = "android.software.private_space"
+    private const val MIUI_SECURITY_PKG = "com.miui.securitycore"
+    private const val MIUI_SECOND_SPACE_ACTIVITY =
+        "com.miui.securityspace.ui.activity.PrivateSpaceMainActivity"
+    private const val SAMSUNG_KNOX_PKG = "com.samsung.android.knox.containeragent"
+    private const val SAMSUNG_SECURE_FOLDER_ACTIVITY =
+        "com.samsung.android.knox.containeragent.ui.accsetup.AccSetupActivity"
+
+    /** Понятная инструкция в 3 шага для «Второго пространства» Xiaomi. */
+    const val XIAOMI_SECOND_SPACE_STEPS =
+        "1) Нажмите «Открыть Второе пространство» — откроется системный раздел Xiaomi.\n" +
+            "2) Задайте пароль и включите Второе пространство.\n" +
+            "3) Установите туда мессенджер — он работает отдельно от ваших фото, контактов и банковских приложений."
+
+    /** Понятная инструкция в 3 шага для «Защищённой папки» Samsung. */
+    const val SAMSUNG_SECURE_FOLDER_STEPS =
+        "1) Нажмите «Открыть Защищённую папку» — откроется системный раздел Samsung.\n" +
+            "2) Задайте пароль или включите блокировку по отпечатку.\n" +
+            "3) Установите туда мессенджер — он будет изолирован от остальных приложений и данных."
 
     /** Xiaomi / Redmi / POCO (MIUI, HyperOS). */
     fun isXiaomiDevice(): Boolean {
@@ -61,17 +79,23 @@ object SafeProfileManager {
             brand.equals("POCO", ignoreCase = true)
     }
 
+    /** Samsung (One UI). */
+    fun isSamsungDevice(): Boolean =
+        Build.MANUFACTURER.orEmpty().equals("samsung", ignoreCase = true)
+
     /** Android 15 (API 35) и новее — там появилось «Частное пространство». */
     fun isAndroid15Plus(): Boolean = Build.VERSION.SDK_INT >= 35
 
-    /** Доступно ли встроенное «Частное пространство» как замена заблокированному Сейфу. */
+    /**
+     * Доступно ли встроенное «Частное пространство» как замена заблокированному Сейфу.
+     * Только Android 15+ и только не Xiaomi: на HyperOS это не тот раздел и пользователь
+     * попадёт в тупик.
+     */
     fun canOfferPrivateSpace(context: Context): Boolean {
-        if (!isAndroid15Plus()) return false
-        val hasFeature = runCatching {
+        if (!isAndroid15Plus() || isXiaomiDevice()) return false
+        return runCatching {
             context.packageManager.hasSystemFeature(FEATURE_PRIVATE_SPACE)
         }.getOrDefault(false)
-        // На HyperOS признак может не отдаваться — для Xiaomi на Android 15 предлагаем всегда.
-        return hasFeature || isXiaomiDevice()
     }
 
     /** Открывает системный раздел приватности, где находится «Частное пространство». */
@@ -89,6 +113,37 @@ object SafeProfileManager {
             runCatching { context.startActivity(fallback) }.isSuccess
         }
     }
+
+    /** Прямой запуск «Второго пространства» Xiaomi с fallback в системные настройки. */
+    fun openXiaomiSecondSpace(context: Context): Boolean {
+        val component = Intent().apply {
+            setClassName(MIUI_SECURITY_PKG, MIUI_SECOND_SPACE_ACTIVITY)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (runCatching { context.startActivity(component) }.isSuccess) return true
+        // Fallback: общие настройки, где на MIUI/HyperOS лежит «Второе пространство».
+        val fallback = Intent(Settings.ACTION_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching { context.startActivity(fallback) }.isSuccess
+    }
+
+    /** Прямой запуск «Защищённой папки» Samsung с fallback в системные настройки. */
+    fun openSamsungSecureFolder(context: Context): Boolean {
+        val component = Intent().apply {
+            setClassName(SAMSUNG_KNOX_PKG, SAMSUNG_SECURE_FOLDER_ACTIVITY)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (runCatching { context.startActivity(component) }.isSuccess) return true
+        val fallback = Intent(Settings.ACTION_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching { context.startActivity(fallback) }.isSuccess
+    }
+
+    /** Нужно ли вместо мастера рабочего профиля предлагать OEM-фолбэк. */
+    fun needsOemFallback(context: Context): Boolean =
+        isXiaomiDevice() || (isSamsungDevice() && !getStatus(context).ready)
 
     data class SafeStatus(
         val supported: Boolean,
@@ -174,6 +229,9 @@ object SafeProfileManager {
 
     /** Запускает системное создание рабочего профиля с именем «Контур Сейф». */
     fun provision(context: Context): Boolean {
+        // MIUI/HyperOS ломает ACTION_PROVISION_MANAGED_PROFILE («Не удалось настроить
+        // устройство»), поэтому на Xiaomi мастер не запускаем никогда.
+        if (isXiaomiDevice()) return false
         val activity = context.findActivity() ?: return false
         val admin = ComponentName(context, SafeAdminReceiver::class.java)
         val intent = Intent(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE).apply {

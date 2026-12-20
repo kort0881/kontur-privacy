@@ -1,6 +1,7 @@
 /*
  * Контур — аудит приватности установленных приложений.
  * Copyright (C) 2026 Kontur contributors
+ * Design code: DOSTUPNETY (https://dostupnety.website, @kibersosnew)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -17,7 +18,6 @@
  */
 package com.kontur.privacy.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -26,22 +26,41 @@ import androidx.compose.ui.graphics.Color
 import com.kontur.privacy.domain.model.RiskLevel
 
 private val LightColors = lightColorScheme(
-    primary = GreenPrimary,
-    onPrimary = Color.White,
-    background = NeutralSurface,
+    primary = KonturAccent,
+    onPrimary = Color(0xFF04212E),
+    background = Color(0xFFF4F7FB),
+    onBackground = Color(0xFF0B0F17),
     surface = Color.White,
+    onSurface = Color(0xFF0B0F17),
+    surfaceVariant = Color(0xFFE8EEF6),
+    onSurfaceVariant = Color(0xFF475569),
+    outline = Color(0xFFCBD5E1),
+    error = RiskHigh,
 )
 
 private val DarkColors = darkColorScheme(
-    primary = GreenDark,
-    onPrimary = Color(0xFF00390F),
-    background = Color(0xFF121212),
-    surface = Color(0xFF1C1C1C),
+    primary = KonturAccent,
+    onPrimary = Color(0xFF04212E),
+    primaryContainer = Color(0xFF0E3A4F),
+    onPrimaryContainer = KonturAccentBright,
+    background = KonturBackground,
+    onBackground = KonturText,
+    surface = KonturSurface,
+    onSurface = KonturText,
+    surfaceVariant = KonturSurfaceVariant,
+    onSurfaceVariant = KonturTextMuted,
+    surfaceContainer = KonturSurface,
+    surfaceContainerHigh = KonturSurfaceVariant,
+    outline = KonturBorder,
+    outlineVariant = KonturBorder,
+    error = RiskHigh,
+    onError = Color.White,
 )
 
+/** Тёмная тема DOSTUPNETY включена по умолчанию. */
 @Composable
 fun KonturTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
@@ -52,7 +71,11 @@ fun KonturTheme(
 }
 
 fun riskColor(level: RiskLevel): Color = when (level) {
-    RiskLevel.HIGH -> Red
-    RiskLevel.MEDIUM -> Amber
-    RiskLevel.LOW -> GreenPrimary
+    RiskLevel.HIGH -> RiskHigh
+    RiskLevel.MEDIUM -> RiskMedium
+    RiskLevel.LOW -> RiskLow
 }
+
+/** Полупрозрачная подложка под цвет риска (alpha = 0.14f). */
+fun riskContainerColor(level: RiskLevel): Color =
+    riskColor(level).copy(alpha = RISK_CONTAINER_ALPHA)

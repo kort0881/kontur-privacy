@@ -4,6 +4,10 @@ Open-source Android-приложение для аудита приватнос�
 список приложений в виде «светофора» (красные / жёлтые / зелёные), объясняет риски
 человеческим языком и подсказывает, какие разрешения отозвать.
 
+Часть экосистемы **DOSTUPNETY**: [dostupnety.website](https://dostupnety.website) ·
+Telegram [@kibersosnew](https://t.me/kibersosnew). В шапке и разделе «О приложении»
+используется подпись «Контур • DOSTUPNETY».
+
 Лицензия: **GNU General Public License v3.0** (см. `LICENSE`).
 
 Проект идеологически и технически совместим с компонентами
@@ -17,15 +21,32 @@ Open-source Android-приложение для аудита приватнос�
 - Разбор запрошенных разрешений и поиск опасных комбинаций: контакты + геолокация + микрофон,
   SMS + интернет, фоновая геолокация, специальные доступы.
 - Вердикты из удалённой `database.json` с локальным кэшем в Room и fallback-базой
-  `assets/default_database.json`.
+  `assets/default_database.json` (117 реальных приложений РФ/СНГ и мира, без дублей).
 - Для приложений, которых нет в нашей базе, — запрос в Exodus Privacy
   (`/api/search/{package}/details`): блок «Обнаруженные трекеры» в досье с количеством
   и человеческим описанием (Firebase Analytics, AppMetrica, AppsFlyer, MyTracker и др.).
 - `BroadcastReceiver` на `PACKAGE_ADDED` / `PACKAGE_REPLACED` → локальное уведомление
-  о новой установке.
+  о новой установке и полноэкранное предупреждение о риске (RiskAlertActivity).
 - Экран «Светофор» (группировка по уровню риска) и экран «Досье» (причины, рекомендация,
   кнопка перехода в системные настройки разрешений).
-- Jetpack Compose (Material 3), светлая и тёмная темы.
+- «Контур Сейф» — изоляция опасных приложений через Android Managed Profile:
+  установка в профиль, усыпление, список приложений Сейфа.
+- «Лайт-Сейф» — живой аудит выданных опасных прав конкретного приложения
+  (Контакты, Геолокация, Микрофон, Фон, SMS) с переходом в карточку разрешений.
+- Прошивочные фолбэки без тупиков:
+  - **Xiaomi / Redmi / POCO (MIUI, HyperOS)** — мастер рабочего профиля никогда не
+    запускается; предлагаются «Второе пространство Xiaomi»
+    (`com.miui.securitycore/...PrivateSpaceMainActivity` с fallback в настройки) и «Лайт-Сейф».
+  - **Samsung** — при недоступном рабочем профиле предлагается «Защищённая папка»
+    (Secure Folder) или «Лайт-Сейф».
+  - **Остальные устройства** — штатный Managed Profile; при неудаче — «Частное пространство»
+    Android 15+ (только API 35+ и не Xiaomi) или «Лайт-Сейф».
+- Фирменная тёмная тема DOSTUPNETY (по умолчанию): фон `#0B0F17`, карточки `#131A26`
+  с обводкой 1 dp `#1E293B` и скруглением 16 dp, акцент `#38BDF8`, светофор рисков
+  `#FF4D6D / #FFB703 / #10B981` с подложками alpha 0.14.
+- Адаптивная иконка `ic_launcher`: тёмный фон и светящийся щит-дверь с замком в градиенте
+  `#38BDF8 → #00E5FF`.
+- Jetpack Compose (Material 3), тёмная тема включена по умолчанию.
 
 ## Стек
 
@@ -47,7 +68,8 @@ app/src/main/java/com/kontur/privacy/
 ├── core/
 │   ├── scanner/      InstalledAppsScanner, DangerousCombinationAnalyzer
 │   ├── receiver/     PackageAddedReceiver (PACKAGE_ADDED / PACKAGE_REPLACED)
-│   └── notify/       NewAppNotifier
+│   ├── notify/       NewAppNotifier, ProtectionPrefs
+│   └── safe/         SafeProfileManager, SafePermissionAudit, SafeAdminReceiver, SafeInstallActivity
 ├── data/
 │   ├── remote/       RiskApi, RiskDatabaseDto, RiskEntryDto
 │   ├── local/        Room: VerdictEntity, VerdictDao, KonturDatabase, DefaultDatabaseSource
@@ -57,10 +79,11 @@ app/src/main/java/com/kontur/privacy/
 │   └── repository/   RiskRepository
 ├── di/               AppModule, RepositoryModule (Hilt)
 └── ui/
+    ├── alert/        RiskAlertActivity (предупреждение о риске)
     ├── radar/        экран «Светофор» + ViewModel
     ├── dossier/      экран «Досье» + ViewModel
     ├── navigation/   Routes, KonturNavHost
-    └── theme/        Material 3 темы
+    └── theme/        Material 3 темы, палитра DOSTUPNETY, Brand.kt
 ```
 
 ## Сборка

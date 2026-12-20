@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Минималистичный светящийся щит-дверь с замком (DOSTUPNETY) -->
+    <path
+        android:pathData="M54,26 C44,31 36,33 30,34 L30,55 C30,69 40,80 54,85 C68,80 78,69 78,55 L78,34 C72,33 64,31 54,26 Z"
+        android:strokeWidth="4"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round">
+        <aapt:attr xmlns:aapt="http://schemas.android.com/aapt" name="android:strokeColor">
+            <gradient
+                android:startX="30"
+                android:startY="26"
+                android:endX="78"
+                android:endY="85"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FF38BDF8" />
+                <item android:offset="1.0" android:color="#FF00E5FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Светящийся контур двери внутри щита -->
+    <path
+        android:pathData="M46,38 L62,38 L62,66 L46,66 Z"
+        android:strokeWidth="3.5"
+        android:fillColor="#00000000"
+        android:strokeLineJoin="round">
+        <aapt:attr xmlns:aapt="http://schemas.android.com/aapt" name="android:strokeColor">
+            <gradient
+                android:startX="46"
+                android:startY="38"
+                android:endX="62"
+                android:endY="66"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FF38BDF8" />
+                <item android:offset="1.0" android:color="#FF00E5FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Замок -->
+    <path
+        android:pathData="M50,52 L50,48 C50,45.2 52.2,44 54,44 C55.8,44 58,45.2 58,48 L58,52"
+        android:strokeWidth="3"
+        android:fillColor="#00000000"
+        android:strokeLineCap="round">
+        <aapt:attr xmlns:aapt="http://schemas.android.com/aapt" name="android:strokeColor">
+            <gradient
+                android:startX="50"
+                android:startY="44"
+                android:endX="58"
+                android:endY="52"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FF38BDF8" />
+                <item android:offset="1.0" android:color="#FF00E5FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M48,52 L60,52 L60,59 L48,59 Z">
+        <aapt:attr xmlns:aapt="http://schemas.android.com/aapt" name="android:fillColor">
+            <gradient
+                android:startX="48"
+                android:startY="52"
+                android:endX="60"
+                android:endY="59"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FF38BDF8" />
+                <item android:offset="1.0" android:color="#FF00E5FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

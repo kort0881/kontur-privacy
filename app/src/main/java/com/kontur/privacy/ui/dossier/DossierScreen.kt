@@ -18,6 +18,7 @@
 package com.kontur.privacy.ui.dossier
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,7 +65,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kontur.privacy.core.safe.SafePermissionAudit
 import com.kontur.privacy.core.safe.SafeProfileManager
 import com.kontur.privacy.domain.model.RiskLevel
+import com.kontur.privacy.ui.theme.KonturBrand
+import com.kontur.privacy.ui.theme.KonturBorder
 import com.kontur.privacy.ui.theme.riskColor
+import com.kontur.privacy.ui.theme.riskContainerColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,7 +82,16 @@ fun DossierScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Досье приложения") },
+                title = {
+                    Column {
+                        Text("Досье приложения")
+                        Text(
+                            text = KonturBrand.SIGNATURE,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
@@ -178,12 +191,16 @@ fun DossierScreen(
                     onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                 }
 
+                val isXiaomi = remember { SafeProfileManager.isXiaomiDevice() }
+                val isSamsung = remember { SafeProfileManager.isSamsungDevice() }
                 val safeReady = safeStatus.ready
                 var showDeleteOffer by remember { mutableStateOf(false) }
                 var showLiteSafe by remember { mutableStateOf(false) }
+                var showOemOptions by remember { mutableStateOf(false) }
                 var safeMessage by remember { mutableStateOf<String?>(null) }
 
-                if (safeReady && !liteMode && !safeStatus.provisionFailed) {
+                // На Xiaomi мастер рабочего профиля сломан прошивкой — никогда его не предлагаем.
+                if (safeReady && !liteMode && !safeStatus.provisionFailed && !isXiaomi) {
                     Button(
                         onClick = {
                             when (SafeProfileManager.moveToSafe(context, report.packageName, report.appLabel)) {
@@ -209,6 +226,24 @@ fun DossierScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                } else if (isXiaomi || isSamsung) {
+                    Button(
+                        onClick = { showOemOptions = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Спрятать в Сейф")
+                    }
+                    Text(
+                        text = if (isXiaomi) {
+                            "На Xiaomi/HyperOS рабочий профиль заблокирован прошивкой — " +
+                                "предложим «Второе пространство» или «Лайт-Сейф»."
+                        } else {
+                            "Рабочий профиль недоступен — предложим «Защищённую папку» Samsung " +
+                                "или «Лайт-Сейф»."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 } else {
                     Button(
                         onClick = { showLiteSafe = true },
@@ -218,12 +253,59 @@ fun DossierScreen(
                     }
                     if (safeStatus.provisionFailed) {
                         Text(
-                            text = "Рабочий профиль не создан: " +
-                                SafeProfileManager.XIAOMI_BLOCK_NOTE,
+                            text = "Рабочий профиль не создан: похоже, прошивка его блокирует. " +
+                                "Можно ограничить права вручную или открыть «Частное пространство».",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                }
+
+                if (showOemOptions) {
+                    AlertDialog(
+                        onDismissRequest = { showOemOptions = false },
+                        title = { Text(if (isXiaomi) "Спрятать в Сейф" else "Спрятать в Сейф") },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    text = if (isXiaomi) {
+                                        SafeProfileManager.XIAOMI_SECOND_SPACE_STEPS
+                                    } else {
+                                        SafeProfileManager.SAMSUNG_SECURE_FOLDER_STEPS
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Button(
+                                    onClick = {
+                                        showOemOptions = false
+                                        if (isXiaomi) {
+                                            SafeProfileManager.openXiaomiSecondSpace(context)
+                                        } else {
+                                            SafeProfileManager.openSamsungSecureFolder(context)
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        if (isXiaomi) "Открыть Второе пространство Xiaomi"
+                                        else "Открыть Защищённую папку",
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        showOemOptions = false
+                                        showLiteSafe = true
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text("Ограничить здесь (Лайт-Сейф)")
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { showOemOptions = false }) { Text("Закрыть") }
+                        },
+                    )
                 }
 
                 if (showLiteSafe) {
@@ -379,13 +461,19 @@ private fun RiskBadge(level: RiskLevel) {
         RiskLevel.LOW -> "Низкий риск"
     }
     Surface(
-        color = riskColor(level),
-        contentColor = Color.White,
+        color = riskContainerColor(level),
+        contentColor = riskColor(level),
         shape = RoundedCornerShape(50),
+        modifier = Modifier.border(
+            1.dp,
+            riskColor(level).copy(alpha = 0.35f),
+            RoundedCornerShape(50),
+        ),
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         )
     }
@@ -395,9 +483,11 @@ private fun RiskBadge(level: RiskLevel) {
 private fun SectionCard(title: String, content: @Composable () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(12.dp),
-        tonalElevation = 1.dp,
-        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        tonalElevation = 0.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, KonturBorder, RoundedCornerShape(16.dp)),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(

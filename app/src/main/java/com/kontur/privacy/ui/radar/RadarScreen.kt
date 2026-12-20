@@ -18,7 +18,9 @@
 package com.kontur.privacy.ui.radar
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +37,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -75,6 +78,8 @@ import com.kontur.privacy.core.notify.ProtectionPrefs
 import com.kontur.privacy.core.safe.SafeProfileManager
 import com.kontur.privacy.domain.model.AppRiskReport
 import com.kontur.privacy.ui.alert.AppIcon
+import com.kontur.privacy.ui.theme.KonturBrand
+import com.kontur.privacy.ui.theme.KonturBorder
 import com.kontur.privacy.ui.theme.riskColor
 
 /** Свежая установка: считаем NEW в течение недели. */
@@ -94,12 +99,26 @@ fun RadarScreen(
     viewModel: RadarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var showAbout by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Светофор") },
+                title = {
+                    Column {
+                        Text("Светофор")
+                        Text(
+                            text = KonturBrand.SIGNATURE,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
                 actions = {
+                    IconButton(onClick = { showAbout = true }) {
+                        Icon(Icons.Default.Info, contentDescription = "О приложении")
+                    }
                     IconButton(onClick = viewModel::refresh) {
                         Icon(Icons.Default.Refresh, contentDescription = "Обновить базу вердиктов")
                     }
@@ -187,6 +206,60 @@ fun RadarScreen(
             }
         }
     }
+
+    if (showAbout) {
+        AlertDialog(
+            onDismissRequest = { showAbout = false },
+            title = { Text("О приложении") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = KonturBrand.SIGNATURE,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = "Контур — аудит приватности установленных приложений. " +
+                            "Показывает, что приложение знает о вас, и помогает изолировать опасное.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        text = "Сайт: ${KonturBrand.WEBSITE}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(KonturBrand.WEBSITE)),
+                                )
+                            }
+                        },
+                    )
+                    Text(
+                        text = "Telegram: ${KonturBrand.TELEGRAM_HANDLE}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(KonturBrand.TELEGRAM_URL)),
+                                )
+                            }
+                        },
+                    )
+                    Text(
+                        text = "© 2026 Kontur contributors · GPLv3",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAbout = false }) { Text("Закрыть") }
+            },
+        )
+    }
 }
 
 private fun androidx.compose.foundation.lazy.grid.LazyGridScope.riskSection(
@@ -231,10 +304,11 @@ private fun AppCard(report: AppRiskReport, onClick: () -> Unit) {
     val isNew = System.currentTimeMillis() - report.installedAt in 0..NEW_APP_WINDOW_MS
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(14.dp),
-        tonalElevation = 1.dp,
+        shape = RoundedCornerShape(16.dp),
+        tonalElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
+            .border(1.dp, KonturBorder, RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
     ) {
         Column(
@@ -251,7 +325,7 @@ private fun AppCard(report: AppRiskReport, onClick: () -> Unit) {
                     if (isNew) {
                         Surface(
                             color = MaterialTheme.colorScheme.primary,
-                            contentColor = Color.White,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
                             shape = RoundedCornerShape(6.dp),
                         ) {
                             Text(
@@ -390,9 +464,11 @@ private fun SafeBlock() {
 
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(14.dp),
-        tonalElevation = 1.dp,
-        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        tonalElevation = 0.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, KonturBorder, RoundedCornerShape(16.dp)),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -403,10 +479,75 @@ private fun SafeBlock() {
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
+            val isXiaomi = remember { SafeProfileManager.isXiaomiDevice() }
+            val isSamsung = remember { SafeProfileManager.isSamsungDevice() }
             when {
+                // Xiaomi / Redmi / POCO: мастер рабочего профиля сломан прошивкой —
+                // никогда не ведём пользователя в тупик.
+                isXiaomi -> {
+                    Text(
+                        text = "На Xiaomi/HyperOS рабочий профиль заблокирован прошивкой. " +
+                            "Используйте «Второе пространство» или «Лайт-Сейф».",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = SafeProfileManager.XIAOMI_SECOND_SPACE_STEPS,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = {
+                            SafeProfileManager.openXiaomiSecondSpace(context)
+                        }) { Text("Открыть Второе пространство Xiaomi") }
+                    }
+                    OutlinedButton(onClick = {
+                        SafeProfileManager.setLiteMode(context, true)
+                        liteMode = true
+                        message = "Лайт-Сейф включён: откройте приложение в Светофоре → Досье " +
+                            "→ «Изолировать права»."
+                    }) { Text("Ограничить здесь (Лайт-Сейф)") }
+                    if (liteMode) {
+                        Text(
+                            text = "Режим «Лайт-Сейф» включён: в досье приложений появится " +
+                                "чек-лист выданных прав.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(onClick = {
+                            SafeProfileManager.setLiteMode(context, false)
+                            liteMode = false
+                        }) { Text("Выключить режим") }
+                    }
+                }
+
+                // Samsung: если рабочий профиль недоступен — «Защищённая папка».
+                isSamsung && !status.ready -> {
+                    Text(
+                        text = SafeProfileManager.SAMSUNG_SECURE_FOLDER_STEPS,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(onClick = {
+                        SafeProfileManager.openSamsungSecureFolder(context)
+                    }) { Text("Открыть Защищённую папку") }
+                    OutlinedButton(onClick = {
+                        SafeProfileManager.setLiteMode(context, true)
+                        liteMode = true
+                    }) { Text("Ограничить здесь (Лайт-Сейф)") }
+                    if (liteMode) {
+                        Text(
+                            text = "Режим «Лайт-Сейф» включён: в досье приложений появится " +
+                                "чек-лист выданных прав.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
                 !status.supported -> Text(
                     text = "Рабочий профиль на этом устройстве не поддерживается. " +
-                        "Для рискованных приложений используйте «Ограничить права вручную» в досье.",
+                        "Для рискованных приложений используйте «Лайт-Сейф» в досье.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -530,11 +671,11 @@ private fun SafeBlock() {
             text = {
                 Text(
                     "Если система выдаст ошибку при создании Сейфа:\n" +
-                        "1) Проверьте, не создана ли уже на телефоне «Защищённая папка» (Samsung) " +
-                        "или «Второе пространство» (Xiaomi);\n" +
+                        "1) Проверьте, не создана ли уже на телефоне «Защищённая папка» (Samsung);\n" +
                         "2) На некоторых прошивках перед созданием профиля нужно временно выйти " +
                         "из Google-аккаунта в настройках телефона (после создания можно войти обратно).\n" +
-                        SafeProfileManager.XIAOMI_BLOCK_NOTE,
+                        "Если мастер всё равно не откроется — используйте «Частное пространство» " +
+                        "(Android 15+) или «Лайт-Сейф».",
                 )
             },
             confirmButton = {
