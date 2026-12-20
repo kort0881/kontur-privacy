@@ -8,6 +8,9 @@
         tools:ignore="QueryAllPackagesPermission" />
     <!-- Уведомление о только что установленном приложении -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Постоянный монитор новых установок -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Загрузка удалённой базы вердиктов (database.json) -->
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -37,5 +40,15 @@
                 <data android:scheme="package" />
             </intent-filter>
         </receiver>
+
+        <!-- Foreground-монитор: держит динамический приёмник PACKAGE_ADDED, пока сервис жив -->
+        <service
+            android:name=".core.service.ProtectionMonitorService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Мониторинг установки новых приложений для проверки приватности" />
+        </service>
     </application>
 </manifest>

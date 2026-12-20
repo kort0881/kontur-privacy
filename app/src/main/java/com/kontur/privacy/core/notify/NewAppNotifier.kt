@@ -32,16 +32,20 @@ import com.kontur.privacy.MainActivity
 /** Локальное уведомление после установки или обновления приложения. */
 object NewAppNotifier {
 
-    const val CHANNEL_ID = "new_app_installs"
+    // Важно: важность канала нельзя поднять после создания, поэтому у HIGH-канала свой id.
+    const val CHANNEL_ID = "new_app_installs_high"
+    private const val LEGACY_CHANNEL_ID = "new_app_installs"
 
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        runCatching { manager.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
         val channel = NotificationChannel(
             CHANNEL_ID,
             "Проверка новых приложений",
-            NotificationManager.IMPORTANCE_DEFAULT,
+            NotificationManager.IMPORTANCE_HIGH,
         ).apply {
             description = "Сообщения об установке приложений для быстрой проверки рисков"
+            enableVibration(true)
         }
         manager.createNotificationChannel(channel)
     }
@@ -68,6 +72,9 @@ object NewAppNotifier {
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(if (replaced) "Приложение обновлено" else "Установлено новое приложение")
             .setContentText("$label — откройте «Контур» и проверьте доступы")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()

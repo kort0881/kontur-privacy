@@ -31,6 +31,10 @@ class PackageAddedReceiver : BroadcastReceiver() {
         val action = intent.action ?: return
         if (action != Intent.ACTION_PACKAGE_ADDED && action != Intent.ACTION_PACKAGE_REPLACED) return
 
+        // PACKAGE_ADDED с EXTRA_REPLACING=true — это обновление; его обработает PACKAGE_REPLACED,
+        // чтобы не слать два уведомления. Первая установка идёт без этого флага.
+        if (action == Intent.ACTION_PACKAGE_ADDED && intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return
+
         val packageName = intent.data?.schemeSpecificPart ?: return
         val pm = context.packageManager
 

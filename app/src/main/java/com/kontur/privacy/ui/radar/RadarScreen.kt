@@ -39,16 +39,22 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kontur.privacy.core.notify.ProtectionPrefs
 import com.kontur.privacy.domain.model.AppRiskReport
 import com.kontur.privacy.domain.model.RiskLevel
 import com.kontur.privacy.ui.theme.riskColor
@@ -97,6 +103,7 @@ fun RadarScreen(
                 contentPadding = PaddingValues(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                item(key = "monitor_toggle") { MonitorToggle() }
                 if (state.total == 0) {
                     item { EmptyState() }
                 }
@@ -160,6 +167,35 @@ private fun AppRow(report: AppRiskReport, onClick: () -> Unit) {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun MonitorToggle() {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(ProtectionPrefs.isEnabled(context)) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = "Защита от слежки", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = "Контур: защита от слежки активна — уведомление при установке",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = enabled,
+            onCheckedChange = { value ->
+                enabled = value
+                ProtectionPrefs.setEnabled(context, value)
+            },
+        )
     }
 }
 

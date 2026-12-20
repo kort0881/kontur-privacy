@@ -27,6 +27,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.compose.rememberNavController
+import com.kontur.privacy.core.notify.ProtectionPrefs
+import com.kontur.privacy.core.service.ProtectionMonitorService
 import com.kontur.privacy.ui.navigation.KonturNavHost
 import com.kontur.privacy.ui.theme.KonturTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -44,8 +46,14 @@ class MainActivity : ComponentActivity() {
                 ) { /* отказ не мешает работе приложения */ }
 
                 LaunchedEffect(Unit) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                        android.content.pm.PackageManager.PERMISSION_GRANTED
+                    ) {
                         permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    if (ProtectionPrefs.isEnabled(this@MainActivity)) {
+                        ProtectionMonitorService.start(this@MainActivity)
                     }
                 }
 
