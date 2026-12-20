@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -139,6 +140,8 @@ fun DossierScreen(
                     }
                 }
 
+                TrackersSection(state = state)
+
                 SectionCard(title = "Что делать") {
                     Text(text = report.recommendation, style = MaterialTheme.typography.bodyMedium)
                 }
@@ -152,6 +155,61 @@ fun DossierScreen(
 
                 Spacer(modifier = Modifier.padding(bottom = 8.dp))
             }
+        }
+    }
+}
+
+@Composable
+private fun TrackersSection(state: DossierUiState) {
+    when {
+        state.trackersLoading -> SectionCard(title = "Обнаруженные трекеры") {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CircularProgressIndicator(modifier = Modifier.padding(4.dp))
+                Text(
+                    text = "Спрашиваем Exodus Privacy…",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
+        state.trackers.isNotEmpty() -> SectionCard(title = "Обнаруженные трекеры: ${state.trackers.size}") {
+            Text(
+                text = "В приложение вшиты сторонние библиотеки, которые собирают данные о вас:",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            state.trackers.forEachIndexed { index, tracker ->
+                if (index > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                Text(
+                    text = TrackerHumanizer.displayName(tracker),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = TrackerHumanizer.plainExplanation(tracker),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        state.trackersNotFound -> SectionCard(title = "Обнаруженные трекеры") {
+            Text(
+                text = "Exodus Privacy не знает это приложение или не нашёл в нём трекеров.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+
+        state.trackersError != null -> SectionCard(title = "Обнаруженные трекеры") {
+            Text(
+                text = "Не удалось получить данные Exodus Privacy: ${state.trackersError}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

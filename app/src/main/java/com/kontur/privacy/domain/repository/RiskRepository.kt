@@ -18,6 +18,7 @@
 package com.kontur.privacy.domain.repository
 
 import com.kontur.privacy.domain.model.AppRiskReport
+import com.kontur.privacy.domain.model.Tracker
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -31,4 +32,7 @@ interface RiskRepository {
 
     /** Обновляет локальный кэш вердиктов из удалённой базы. */
     suspend fun refreshFromRemote(): Result<Unit>
+
+    /** Спрашивает Exodus Privacy, какие трекеры вшиты в приложение. */
+    suspend fun fetchTrackers(packageName: String): Result<List<Tracker>>
 }

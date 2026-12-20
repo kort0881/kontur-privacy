@@ -18,6 +18,9 @@ Open-source Android-приложение для аудита приватнос�
   SMS + интернет, фоновая геолокация, специальные доступы.
 - Вердикты из удалённой `database.json` с локальным кэшем в Room и fallback-базой
   `assets/default_database.json`.
+- Для приложений, которых нет в нашей базе, — запрос в Exodus Privacy
+  (`/api/search/{package}/details`): блок «Обнаруженные трекеры» в досье с количеством
+  и человеческим описанием (Firebase Analytics, AppMetrica, AppsFlyer, MyTracker и др.).
 - `BroadcastReceiver` на `PACKAGE_ADDED` / `PACKAGE_REPLACED` → локальное уведомление
   о новой установке.
 - Экран «Светофор» (группировка по уровню риска) и экран «Досье» (причины, рекомендация,
@@ -71,6 +74,19 @@ app/src/main/java/com/kontur/privacy/
 
 Если в репозитории нет `gradle-wrapper.jar`, сгенерируйте wrapper командой `gradle wrapper`
 или просто откройте проект в Android Studio — она подставит свой Gradle.
+
+## Ключ Exodus Privacy API
+
+API Exodus требует токен (`Authorization: Token ...`). Токен берётся из `local.properties`
+(файл в `.gitignore`) или переменной окружения:
+
+```properties
+# local.properties
+EXODUS_API_TOKEN=ваш_токен_с_reports.exodus-privacy.eu.org
+```
+
+Без токена приложение собирается и работает, но блок трекеров покажет
+«Не удалось получить данные Exodus Privacy».
 
 ## Разрешения приложения
 

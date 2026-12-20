@@ -1,0 +1,4 @@
+# Скопируйте в local.properties (файл в .gitignore) и подставьте значения
+sdk.dir=/path/to/Android/Sdk
+# Токен API Exodus Privacy (reports.exodus-privacy.eu.org). Без него блок трекеров пуст.
+EXODUS_API_TOKEN=

@@ -19,7 +19,9 @@ package com.kontur.privacy.di
 
 import android.content.Context
 import androidx.room.Room
+import com.kontur.privacy.BuildConfig
 import com.kontur.privacy.data.local.KonturDatabase
+import com.kontur.privacy.data.remote.ExodusApi
 import com.kontur.privacy.data.local.VerdictDao
 import com.kontur.privacy.data.remote.RiskApi
 import dagger.Module
@@ -68,6 +70,32 @@ object AppModule {
     @Provides
     @Singleton
     fun provideRiskApi(retrofit: Retrofit): RiskApi = retrofit.create(RiskApi::class.java)
+
+    /**
+     * Exodus Privacy API требует токен в заголовке Authorization: Token <...>.
+     * Токен берётся из BuildConfig.EXODUS_API_TOKEN (local.properties / переменная окружения).
+     */
+    @Provides
+    @Singleton
+    fun provideExodusApi(client: OkHttpClient, json: Json): ExodusApi {
+        val token = BuildConfig.EXODUS_API_TOKEN
+        val authedClient = client.newBuilder()
+            .addInterceptor { chain ->
+                val request = chain.request().newBuilder()
+                    .header("User-Agent", "Kontur/0.1 (GPLv3 privacy audit)")
+                    .apply { if (token.isNotBlank()) header("Authorization", "Token $token") }
+                    .build()
+                chain.proceed(request)
+            }
+            .build()
+
+        return Retrofit.Builder()
+            .baseUrl(BuildConfig.EXODUS_BASE_URL)
+            .client(authedClient)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(ExodusApi::class.java)
+    }
 
     @Provides
     @Singleton

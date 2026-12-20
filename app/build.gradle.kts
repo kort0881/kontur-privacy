@@ -1,5 +1,17 @@
 // Контур — аудит приватности установленных приложений.
 // Лицензия: GNU GPLv3 (см. LICENSE).
+import java.util.Properties
+
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+// Токен Exodus Privacy API: строка EXODUS_API_TOKEN в local.properties или переменная окружения.
+// Без токена приложение работает, но блок трекеров не заполняется.
+val exodusApiToken: String =
+    (localProperties.getProperty("EXODUS_API_TOKEN") ?: System.getenv("EXODUS_API_TOKEN") ?: "").trim()
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -20,6 +32,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         vectorDrawables { useSupportLibrary = true }
+        buildConfigField("String", "EXODUS_API_TOKEN", "\"$exodusApiToken\"")
+        buildConfigField("String", "EXODUS_BASE_URL", "\"https://reports.exodus-privacy.eu.org/\"")
     }
 
     buildTypes {
@@ -45,6 +59,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     packaging {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }

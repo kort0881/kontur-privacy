@@ -23,9 +23,12 @@ import com.kontur.privacy.data.local.DefaultDatabaseSource
 import com.kontur.privacy.data.local.VerdictDao
 import com.kontur.privacy.data.local.VerdictEntity
 import com.kontur.privacy.data.local.toEntity
+import com.kontur.privacy.data.remote.ExodusApi
+import com.kontur.privacy.data.remote.ExodusMapper
 import com.kontur.privacy.data.remote.RiskApi
 import com.kontur.privacy.domain.model.AppRiskReport
 import com.kontur.privacy.domain.model.RiskLevel
+import com.kontur.privacy.domain.model.Tracker
 import com.kontur.privacy.domain.repository.RiskRepository
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -37,6 +40,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 
 @Singleton
 class RiskRepositoryImpl @Inject constructor(
@@ -45,6 +49,8 @@ class RiskRepositoryImpl @Inject constructor(
     private val dao: VerdictDao,
     private val defaultDatabase: DefaultDatabaseSource,
     private val api: RiskApi,
+    private val exodusApi: ExodusApi,
+    private val json: Json,
 ) : RiskRepository {
 
     private val seedMutex = Mutex()
@@ -72,6 +78,14 @@ class RiskRepositoryImpl @Inject constructor(
             dao.upsertAll(dto.entries.map { it.toEntity(now) })
         }
     }
+
+    override suspend fun fetchTrackers(packageName: String): Result<List<Tracker>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val raw = exodusApi.getDetails(packageName)
+                ExodusMapper.parseDetails(packageName, raw, json)
+            }
+        }
 
     private suspend fun ensureSeeded() = seedMutex.withLock {
         if (seeded) return@withLock
