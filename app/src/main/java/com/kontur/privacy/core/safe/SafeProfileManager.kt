@@ -39,6 +39,57 @@ object SafeProfileManager {
 
     const val PROFILE_NAME = "Контур Сейф"
 
+    /** Короткая инструкция для встроенного «Частного пространства» Android 15+. */
+    const val PRIVATE_SPACE_INSTRUCTION =
+        "Откройте «Частное пространство», задайте пароль и установите мессенджер туда — " +
+            "он будет полностью изолирован от ваших фото и контактов."
+
+    /** Пометка про оболочки Xiaomi/HyperOS в описании ошибки Сейфа. */
+    const val XIAOMI_BLOCK_NOTE =
+        "На Xiaomi/HyperOS системный мастер рабочего профиля часто блокируется оболочкой " +
+            "производителя — это ограничение прошивки, а не сбой приложения."
+
+    private const val FEATURE_PRIVATE_SPACE = "android.software.private_space"
+
+    /** Xiaomi / Redmi / POCO (MIUI, HyperOS). */
+    fun isXiaomiDevice(): Boolean {
+        val manufacturer = Build.MANUFACTURER.orEmpty()
+        val brand = Build.BRAND.orEmpty()
+        return manufacturer.equals("Xiaomi", ignoreCase = true) ||
+            brand.equals("Xiaomi", ignoreCase = true) ||
+            brand.equals("Redmi", ignoreCase = true) ||
+            brand.equals("POCO", ignoreCase = true)
+    }
+
+    /** Android 15 (API 35) и новее — там появилось «Частное пространство». */
+    fun isAndroid15Plus(): Boolean = Build.VERSION.SDK_INT >= 35
+
+    /** Доступно ли встроенное «Частное пространство» как замена заблокированному Сейфу. */
+    fun canOfferPrivateSpace(context: Context): Boolean {
+        if (!isAndroid15Plus()) return false
+        val hasFeature = runCatching {
+            context.packageManager.hasSystemFeature(FEATURE_PRIVATE_SPACE)
+        }.getOrDefault(false)
+        // На HyperOS признак может не отдаваться — для Xiaomi на Android 15 предлагаем всегда.
+        return hasFeature || isXiaomiDevice()
+    }
+
+    /** Открывает системный раздел приватности, где находится «Частное пространство». */
+    fun openPrivacySettings(context: Context): Boolean {
+        val intent = Intent(Settings.ACTION_PRIVACY_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val fallback = Intent(Settings.ACTION_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching {
+            context.startActivity(intent)
+            true
+        }.getOrElse {
+            runCatching { context.startActivity(fallback) }.isSuccess
+        }
+    }
+
     data class SafeStatus(
         val supported: Boolean,
         val hasManagedProfile: Boolean,
@@ -103,13 +154,21 @@ object SafeProfileManager {
                 provisionFailed = attempted,
             )
         }
+        val failed = !hasProfile && attempted
+        val reason = when {
+            hasProfile -> null
+            failed && isXiaomiDevice() ->
+                "Создать Сейф не удалось: $XIAOMI_BLOCK_NOTE"
+            failed -> "Создать Сейф не удалось: похоже, прошивка блокирует рабочий профиль"
+            else -> "Сейф ещё не создан"
+        }
         return SafeStatus(
             supported = true,
             hasManagedProfile = hasProfile,
             managedByUs = managedByUs,
             ready = hasProfile && managedByUs,
-            reason = if (hasProfile) null else "Сейф ещё не создан",
-            provisionFailed = !hasProfile && attempted,
+            reason = reason,
+            provisionFailed = failed,
         )
     }
 

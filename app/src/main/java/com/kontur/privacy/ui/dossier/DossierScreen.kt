@@ -45,6 +45,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,7 +57,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kontur.privacy.core.safe.SafePermissionAudit
 import com.kontur.privacy.core.safe.SafeProfileManager
 import com.kontur.privacy.domain.model.RiskLevel
 import com.kontur.privacy.ui.theme.riskColor
@@ -153,15 +158,32 @@ fun DossierScreen(
                     Text(text = report.recommendation, style = MaterialTheme.typography.bodyMedium)
                 }
 
-                val safeReady = remember(report.packageName) {
-                    SafeProfileManager.getStatus(context).ready
+                var safeStatus by remember {
+                    mutableStateOf(SafeProfileManager.getStatus(context))
                 }
-                var showDeleteOffer by remember { mutableStateOf(false) }
-                var showManualHint by remember { mutableStateOf(false) }
-                var safeMessage by remember { mutableStateOf<String?>(null) }
-                val liteMode = remember { SafeProfileManager.isLiteMode(context) }
+                var liteMode by remember { mutableStateOf(SafeProfileManager.isLiteMode(context)) }
+                var permissionAudit by remember {
+                    mutableStateOf(SafePermissionAudit.audit(context, report.packageName))
+                }
+                val lifecycleOwner = LocalLifecycleOwner.current
+                DisposableEffect(lifecycleOwner, report.packageName) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            safeStatus = SafeProfileManager.getStatus(context)
+                            liteMode = SafeProfileManager.isLiteMode(context)
+                            permissionAudit = SafePermissionAudit.audit(context, report.packageName)
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                }
 
-                if (safeReady && !liteMode) {
+                val safeReady = safeStatus.ready
+                var showDeleteOffer by remember { mutableStateOf(false) }
+                var showLiteSafe by remember { mutableStateOf(false) }
+                var safeMessage by remember { mutableStateOf<String?>(null) }
+
+                if (safeReady && !liteMode && !safeStatus.provisionFailed) {
                     Button(
                         onClick = {
                             when (SafeProfileManager.moveToSafe(context, report.packageName, report.appLabel)) {
@@ -188,12 +210,81 @@ fun DossierScreen(
                         )
                     }
                 } else {
-                    OutlinedButton(
-                        onClick = { showManualHint = true },
+                    Button(
+                        onClick = { showLiteSafe = true },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(if (liteMode) "Контроль разрешений" else "Ограничить права вручную")
+                        Text("Изолировать права (Лайт-Сейф)")
                     }
+                    if (safeStatus.provisionFailed) {
+                        Text(
+                            text = "Рабочий профиль не создан: " +
+                                SafeProfileManager.XIAOMI_BLOCK_NOTE,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                if (showLiteSafe) {
+                    AlertDialog(
+                        onDismissRequest = { showLiteSafe = false },
+                        title = { Text("Изолировать права (Лайт-Сейф)") },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                permissionAudit.grantedWarning?.let { warning ->
+                                    Text(
+                                        text = warning,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                                Text(
+                                    text = "Чек-лист для ${report.appLabel}. Откройте карточку " +
+                                        "приложения в настройках и выключите лишние тумблеры:",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                permissionAudit.items.forEach { item ->
+                                    val mark = if (item.granted) "●" else "○"
+                                    Text(
+                                        text = "$mark ${item.advice}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (item.granted) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                }
+                                Text(
+                                    text = "Ещё: «Ограничить фоновую активность» / запрет автозапуска.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (SafeProfileManager.canOfferPrivateSpace(context)) {
+                                    Text(
+                                        text = SafeProfileManager.PRIVATE_SPACE_INSTRUCTION,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    TextButton(onClick = {
+                                        showLiteSafe = false
+                                        SafeProfileManager.openPrivacySettings(context)
+                                    }) { Text("Открыть «Частное пространство»") }
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                showLiteSafe = false
+                                viewModel.openSystemSettings(context)
+                            }) { Text("Перейти и выключить") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showLiteSafe = false }) { Text("Позже") }
+                        },
+                    )
                 }
 
                 if (showDeleteOffer) {
@@ -214,32 +305,6 @@ fun DossierScreen(
                         },
                         dismissButton = {
                             TextButton(onClick = { showDeleteOffer = false }) { Text("Оставить") }
-                        },
-                    )
-                }
-
-                if (showManualHint) {
-                    AlertDialog(
-                        onDismissRequest = { showManualHint = false },
-                        title = { Text("Контроль разрешений") },
-                        text = {
-                            Text(
-                                "Откройте настройки приложения и выключите лишние тумблеры:\n" +
-                                    "• Контакты — зачем приложению ваша адресная книга\n" +
-                                    "• Геолокация — оставьте только для карт и такси\n" +
-                                    "• Микрофон — только для мессенджеров и диктофона\n" +
-                                    "• Фоновая работа — «Ограничить фоновую активность» / запрет автозапуска\n" +
-                                    "Если приложению это не нужно для работы — выключите и «Камеру» с «Файлами».",
-                            )
-                        },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                showManualHint = false
-                                viewModel.openSystemSettings(context)
-                            }) { Text("Открыть настройки") }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showManualHint = false }) { Text("Позже") }
                         },
                     )
                 }

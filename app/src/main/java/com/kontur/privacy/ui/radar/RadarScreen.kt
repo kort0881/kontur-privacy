@@ -40,6 +40,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -426,7 +427,8 @@ private fun SafeBlock() {
                     } else if (status.provisionFailed) {
                         Text(
                             text = "Создать Сейф не удалось: похоже, прошивка не разрешает рабочий профиль. " +
-                                "Можно включить «Контроль разрешений» — досье приложений откроет настройки " +
+                                SafeProfileManager.XIAOMI_BLOCK_NOTE +
+                                " Можно включить «Контроль разрешений» — досье приложений откроет настройки " +
                                 "прав с чек-листом, что выключить.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
@@ -437,6 +439,18 @@ private fun SafeBlock() {
                                 liteMode = true
                             }) { Text("Контроль разрешений") }
                             OutlinedButton(onClick = { showProvisionHint = true }) { Text("Попробовать снова") }
+                        }
+                        if (SafeProfileManager.canOfferPrivateSpace(context)) {
+                            HorizontalDivider()
+                            Text(
+                                text = "Встроенное «Частное пространство» Android 15+: " +
+                                    SafeProfileManager.PRIVATE_SPACE_INSTRUCTION,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            OutlinedButton(onClick = {
+                                SafeProfileManager.openPrivacySettings(context)
+                            }) { Text("Открыть «Частное пространство»") }
                         }
                     } else {
                         Text(
@@ -519,7 +533,8 @@ private fun SafeBlock() {
                         "1) Проверьте, не создана ли уже на телефоне «Защищённая папка» (Samsung) " +
                         "или «Второе пространство» (Xiaomi);\n" +
                         "2) На некоторых прошивках перед созданием профиля нужно временно выйти " +
-                        "из Google-аккаунта в настройках телефона (после создания можно войти обратно).",
+                        "из Google-аккаунта в настройках телефона (после создания можно войти обратно).\n" +
+                        SafeProfileManager.XIAOMI_BLOCK_NOTE,
                 )
             },
             confirmButton = {
