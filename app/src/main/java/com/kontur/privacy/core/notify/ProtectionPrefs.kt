@@ -39,7 +39,19 @@ object ProtectionPrefs {
             .edit()
             .putBoolean(KEY_ENABLED, enabled)
             .apply()
-        if (enabled) ProtectionMonitorService.start(context) else ProtectionMonitorService.stop(context)
+        syncMonitor(context)
+    }
+
+    /**
+     * Запускает монитор, только если он нужен и служба доступности его не заменяет:
+     * при включённом PreInstallAccessibilityService процесс и так жив, значок в шторке не нужен.
+     */
+    fun syncMonitor(context: Context) {
+        if (isEnabled(context) && !isPreInstallServiceEnabled(context)) {
+            ProtectionMonitorService.start(context)
+        } else {
+            ProtectionMonitorService.stop(context)
+        }
     }
 
     /** Хочет ли пользователь предупреждения ДО установки (доступность). */

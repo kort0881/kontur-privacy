@@ -22,6 +22,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.kontur.privacy.MainActivity
 import com.kontur.privacy.core.notify.NewAppNotifier
+import com.kontur.privacy.core.safe.SafeProfileManager
 import com.kontur.privacy.domain.model.AppRiskReport
 import com.kontur.privacy.domain.model.RiskLevel
 import com.kontur.privacy.domain.repository.RiskRepository
@@ -129,6 +131,41 @@ class RiskAlertActivity : ComponentActivity() {
                         startActivity(openIntent)
                         finish()
                     },
+                    onHideInSafe = {
+                        val label = report?.appLabel ?: label
+                        when (SafeProfileManager.moveToSafe(this@RiskAlertActivity, packageName, label)) {
+                            SafeProfileManager.MoveOutcome.STARTED -> {
+                                Toast.makeText(
+                                    this@RiskAlertActivity,
+                                    "Открываем установку в Сейфе. Копию в основном телефоне можно удалить.",
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                                finish()
+                            }
+                            SafeProfileManager.MoveOutcome.ALREADY_IN_SAFE -> {
+                                SafeProfileManager.offerDeleteFromPersonal(this@RiskAlertActivity, packageName)
+                                finish()
+                            }
+                            else -> {
+                                Toast.makeText(
+                                    this@RiskAlertActivity,
+                                    "Сейф недоступен — откроем настройки разрешений",
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                                SafeProfileManager.openPermissionsSettings(this@RiskAlertActivity, packageName)
+                                finish()
+                            }
+                        }
+                    },
+                    onLimitManually = {
+                        Toast.makeText(
+                            this@RiskAlertActivity,
+                            "Отключите лишние доступы: Контакты, Геолокация, Микрофон",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                        SafeProfileManager.openPermissionsSettings(this@RiskAlertActivity, packageName)
+                        finish()
+                    },
                 )
             }
         }
@@ -148,6 +185,8 @@ private fun RiskAlertContent(
     packageName: String,
     onDismiss: () -> Unit,
     onOpenDossier: () -> Unit,
+    onHideInSafe: () -> Unit,
+    onLimitManually: () -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -226,6 +265,28 @@ private fun RiskAlertContent(
                         text = "• $reason",
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                }
+
+                if (report.riskLevel == RiskLevel.HIGH || report.riskLevel == RiskLevel.MEDIUM) {
+                    val safeContext = LocalContext.current
+                    val safeReady = remember(report.packageName) {
+                        SafeProfileManager.getStatus(safeContext).ready
+                    }
+                    if (safeReady) {
+                        Button(
+                            onClick = onHideInSafe,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Спрятать в Сейф")
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = onLimitManually,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Ограничить права вручную")
+                        }
+                    }
                 }
 
                 Row(

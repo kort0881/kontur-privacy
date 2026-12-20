@@ -78,6 +78,8 @@ class PreInstallAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        // Служба доступности держит процесс живым — отдельный foreground-монитор не нужен.
+        ProtectionPrefs.syncMonitor(this)
         scope.launch { risky = runCatching { repository.riskyVerdicts() }.getOrDefault(emptyMap()) }
     }
 
@@ -112,6 +114,11 @@ class PreInstallAccessibilityService : AccessibilityService() {
         removeOverlay()
         scope.cancel()
         super.onDestroy()
+        // Службу доступности выключили — возвращаем защиту через foreground-монитор,
+        // дав системе обновить список включённых служб.
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            runCatching { ProtectionPrefs.syncMonitor(applicationContext) }
+        }, 800L)
     }
 
     private fun findMatch(

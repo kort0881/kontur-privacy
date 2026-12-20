@@ -39,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.rememberNavController
 import com.kontur.privacy.core.notify.ProtectionPrefs
-import com.kontur.privacy.core.service.ProtectionMonitorService
 import com.kontur.privacy.ui.navigation.KonturNavHost
 import com.kontur.privacy.ui.navigation.Routes
 import com.kontur.privacy.ui.theme.KonturTheme
@@ -70,7 +69,7 @@ class MainActivity : ComponentActivity() {
                         permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                     if (ProtectionPrefs.isEnabled(this@MainActivity)) {
-                        ProtectionMonitorService.start(this@MainActivity)
+                        ProtectionPrefs.syncMonitor(this@MainActivity)
                     }
                 }
 

@@ -112,31 +112,35 @@ class ProtectionMonitorService : Service() {
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .setSilent(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .build()
     }
 
     private fun ensureMonitorChannel() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
+        // Старый канал с IMPORTANCE_LOW удаляем: важность канала после создания не понизить.
+        runCatching { manager.deleteNotificationChannel(LEGACY_MONITOR_CHANNEL_ID) }
         val channel = NotificationChannel(
             MONITOR_CHANNEL_ID,
             "Защита от слежки",
-            NotificationManager.IMPORTANCE_LOW,
+            NotificationManager.IMPORTANCE_MIN,
         ).apply {
             description = "Тихий постоянный индикатор работы монитора"
             setShowBadge(false)
+            setSound(null, null)
         }
         manager.createNotificationChannel(channel)
     }
 
     companion object {
-        const val MONITOR_CHANNEL_ID = "protection_monitor"
+        const val MONITOR_CHANNEL_ID = "protection_monitor_min"
+        private const val LEGACY_MONITOR_CHANNEL_ID = "protection_monitor"
         const val NOTIFICATION_ID = 1001
 
         fun start(context: Context) {
             val intent = Intent(context, ProtectionMonitorService::class.java)
-            ContextCompat.startForegroundService(context, intent)
+            runCatching { ContextCompat.startForegroundService(context, intent) }
         }
 
         fun stop(context: Context) {

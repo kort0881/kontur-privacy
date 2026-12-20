@@ -30,9 +30,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +46,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kontur.privacy.core.safe.SafeProfileManager
 import com.kontur.privacy.domain.model.RiskLevel
 import com.kontur.privacy.ui.theme.riskColor
 
@@ -144,6 +151,92 @@ fun DossierScreen(
 
                 SectionCard(title = "Что делать") {
                     Text(text = report.recommendation, style = MaterialTheme.typography.bodyMedium)
+                }
+
+                val safeReady = remember(report.packageName) {
+                    SafeProfileManager.getStatus(context).ready
+                }
+                var showDeleteOffer by remember { mutableStateOf(false) }
+                var showManualHint by remember { mutableStateOf(false) }
+                var safeMessage by remember { mutableStateOf<String?>(null) }
+
+                if (safeReady) {
+                    Button(
+                        onClick = {
+                            when (SafeProfileManager.moveToSafe(context, report.packageName, report.appLabel)) {
+                                SafeProfileManager.MoveOutcome.STARTED -> showDeleteOffer = true
+                                SafeProfileManager.MoveOutcome.ALREADY_IN_SAFE -> {
+                                    showDeleteOffer = true
+                                    safeMessage = "Приложение уже в Сейфе"
+                                }
+                                SafeProfileManager.MoveOutcome.NOT_READY ->
+                                    safeMessage = "Сейф недоступен на этом устройстве"
+                                SafeProfileManager.MoveOutcome.FAILED ->
+                                    safeMessage = "Не удалось открыть установку в Сейфе"
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Спрятать в Сейф")
+                    }
+                    safeMessage?.let { text ->
+                        Text(
+                            text = text,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = { showManualHint = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Ограничить права вручную")
+                    }
+                }
+
+                if (showDeleteOffer) {
+                    AlertDialog(
+                        onDismissRequest = { showDeleteOffer = false },
+                        title = { Text("Удалить копию из основного телефона?") },
+                        text = {
+                            Text(
+                                "Приложение установлено в Сейф. Чтобы оно не осталось и в основном " +
+                                    "профиле, удалите лишнюю копию — данные в Сейфе сохранятся.",
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                showDeleteOffer = false
+                                SafeProfileManager.offerDeleteFromPersonal(context, report.packageName)
+                            }) { Text("Удалить копию") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showDeleteOffer = false }) { Text("Оставить") }
+                        },
+                    )
+                }
+
+                if (showManualHint) {
+                    AlertDialog(
+                        onDismissRequest = { showManualHint = false },
+                        title = { Text("Ограничить права вручную") },
+                        text = {
+                            Text(
+                                "Отключите лишние разрешения: «Контакты», «Геолокация», «Микрофон». " +
+                                    "Если приложению они не нужны для работы — выключите и «Камеру» с «Файлами».",
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                showManualHint = false
+                                viewModel.openSystemSettings(context)
+                            }) { Text("Открыть настройки") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showManualHint = false }) { Text("Позже") }
+                        },
+                    )
                 }
 
                 Button(

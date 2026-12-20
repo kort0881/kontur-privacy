@@ -1,0 +1,254 @@
+/*
+ * Контур — аудит приватности установленных приложений.
+ * Copyright (C) 2026 Kontur contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.kontur.privacy.core.safe
+
+import android.app.Activity
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.CrossProfileApps
+import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Process
+import android.os.UserHandle
+import android.os.UserManager
+import android.provider.Settings
+
+/** Управление «Сейфом» — изолированным рабочим профилем Android (как в Shelter). */
+object SafeProfileManager {
+
+    const val PROFILE_NAME = "Контур Сейф"
+
+    data class SafeStatus(
+        val supported: Boolean,
+        val hasManagedProfile: Boolean,
+        val managedByUs: Boolean,
+        val ready: Boolean,
+        val reason: String? = null,
+    )
+
+    data class SafeApp(
+        val packageName: String,
+        val label: String,
+        val suspended: Boolean,
+    )
+
+    private fun dpm(context: Context): DevicePolicyManager? =
+        context.getSystemService(DevicePolicyManager::class.java)
+
+    private fun userManager(context: Context): UserManager? =
+        context.getSystemService(UserManager::class.java)
+
+    private fun launcherApps(context: Context): LauncherApps? =
+        context.getSystemService(LauncherApps::class.java)
+
+    private fun managedProfile(context: Context): UserHandle? {
+        val um = userManager(context) ?: return null
+        val me = Process.myUserHandle()
+        return runCatching {
+            // getProfileCount()>1: среди профилей текущего пользователя есть рабочий.
+            um.getUserProfiles().firstOrNull { it != me }
+        }.getOrNull()
+    }
+
+    /** Проверка поддержки рабочего профиля и того, кто им владеет. */
+    fun getStatus(context: Context): SafeStatus {
+        val pm = context.packageManager
+        val supported = pm.hasSystemFeature(PackageManager.FEATURE_MANAGED_USERS)
+        if (!supported) {
+            return SafeStatus(
+                supported = false,
+                hasManagedProfile = false,
+                managedByUs = false,
+                ready = false,
+                reason = "Устройство не поддерживает рабочий профиль",
+            )
+        }
+        val profile = managedProfile(context)
+        val hasProfile = profile != null
+        val ownerHere = runCatching { dpm(context)?.isProfileOwnerApp(context.packageName) == true }
+            .getOrDefault(false)
+        val installedInProfile = if (profile != null) isAppInProfile(context, context.packageName, profile) else false
+        val managedByUs = ownerHere || installedInProfile
+        if (hasProfile && !managedByUs) {
+            return SafeStatus(
+                supported = true,
+                hasManagedProfile = true,
+                managedByUs = false,
+                ready = false,
+                reason = "Рабочий профиль уже занят другой программой",
+            )
+        }
+        return SafeStatus(
+            supported = true,
+            hasManagedProfile = hasProfile,
+            managedByUs = managedByUs,
+            ready = hasProfile && managedByUs,
+            reason = if (hasProfile) null else "Сейф ещё не создан",
+        )
+    }
+
+    /** Запускает системное создание рабочего профиля с именем «Контур Сейф». */
+    fun provision(context: Context): Boolean {
+        val activity = context.findActivity() ?: return false
+        val admin = ComponentName(context, SafeAdminReceiver::class.java)
+        val intent = Intent(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE).apply {
+            putExtra(DevicePolicyManager.EXTRA_PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME, admin)
+            putExtra(DevicePolicyManager.EXTRA_PROVISIONING_DEVICE_ADMIN_PACKAGE_NAME, context.packageName)
+            putExtra("android.app.extra.PROVISIONING_PROFILE_NAME", PROFILE_NAME)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                putExtra(DevicePolicyManager.EXTRA_PROVISIONING_SKIP_ENCRYPTION, true)
+            }
+        }
+        return runCatching {
+            activity.startActivityForResult(intent, REQUEST_PROVISION)
+            true
+        }.getOrDefault(false)
+    }
+
+    /** Список приложений, установленных в «Сейфе» (рабочем профиле). */
+    fun listSafeApps(context: Context): List<SafeApp> {
+        val profile = managedProfile(context) ?: return emptyList()
+        val la = launcherApps(context) ?: return emptyList()
+        val myPackage = context.packageName
+        return runCatching {
+            la.getActivityList(null, profile)
+                .mapNotNull { info ->
+                    val pkg = info.applicationInfo?.packageName ?: return@mapNotNull null
+                    if (pkg == myPackage) return@mapNotNull null
+                    val appInfo = info.applicationInfo
+                    SafeApp(
+                        packageName = pkg,
+                        label = info.label?.toString() ?: pkg,
+                        suspended = (appInfo?.flags ?: 0) and ApplicationInfo.FLAG_SUSPENDED != 0,
+                    )
+                }
+                .distinctBy { it.packageName }
+                .sortedBy { it.label.lowercase() }
+        }.getOrDefault(emptyList())
+    }
+
+    fun isInSafe(context: Context, packageName: String): Boolean {
+        val profile = managedProfile(context) ?: return false
+        return isAppInProfile(context, packageName, profile)
+    }
+
+    private fun isAppInProfile(context: Context, packageName: String, user: UserHandle): Boolean {
+        val la = launcherApps(context) ?: return false
+        return runCatching { la.getActivityList(packageName, user).isNotEmpty() }.getOrDefault(false)
+    }
+
+    /**
+     * Открывает установку приложения в рабочем профиле (SafeInstallActivity в профиле).
+     * Если приложение уже в Сейфе — возвращает ALREADY_IN_SAFE, чтобы предложить удалить лишнюю копию.
+     */
+    fun moveToSafe(context: Context, packageName: String, label: String): MoveOutcome {
+        val status = getStatus(context)
+        if (!status.ready) return MoveOutcome.NOT_READY
+        if (isInSafe(context, packageName)) return MoveOutcome.ALREADY_IN_SAFE
+        val profile = managedProfile(context) ?: return MoveOutcome.NOT_READY
+        val started = startInProfile(
+            context = context,
+            target = profile,
+            intent = Intent(context, SafeInstallActivity::class.java).apply {
+                action = SafeInstallActivity.ACTION_INSTALL
+                putExtra(SafeInstallActivity.EXTRA_PACKAGE, packageName)
+                putExtra(SafeInstallActivity.EXTRA_LABEL, label)
+            },
+        )
+        return if (started) MoveOutcome.STARTED else MoveOutcome.FAILED
+    }
+
+    /** Принудительно усыпить все приложения в Сейфе (setPackagesSuspended). */
+    fun suspendAll(context: Context): Boolean {
+        val profile = managedProfile(context) ?: return false
+        return startInProfile(
+            context = context,
+            target = profile,
+            intent = Intent(context, SafeInstallActivity::class.java).apply {
+                action = SafeInstallActivity.ACTION_SUSPEND_ALL
+            },
+        )
+    }
+
+    fun unsuspendAll(context: Context): Boolean {
+        val profile = managedProfile(context) ?: return false
+        return startInProfile(
+            context = context,
+            target = profile,
+            intent = Intent(context, SafeInstallActivity::class.java).apply {
+                action = SafeInstallActivity.ACTION_UNSUSPEND_ALL
+            },
+        )
+    }
+
+    private fun startInProfile(context: Context, target: UserHandle, intent: Intent): Boolean {
+        val activity = context.findActivity() ?: return false
+        val cross = context.getSystemService(CrossProfileApps::class.java)
+        return runCatching {
+            if (cross != null && cross.canInteractAcrossProfiles()) {
+                cross.startActivity(intent, target, activity, null)
+            } else {
+                // Если взаимодействие между профилями ещё не разрешено — просим включить.
+                cross?.createRequestInteractAcrossProfilesIntent()?.let {
+                    activity.startActivity(it)
+                    return false
+                }
+                return false
+            }
+            true
+        }.getOrDefault(false)
+    }
+
+    /** Предложение удалить копию приложения из основного телефона. */
+    fun offerDeleteFromPersonal(context: Context, packageName: String) {
+        val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName")).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    /** Fallback: настройки разрешений приложения с подсказкой, что отключить. */
+    fun openPermissionsSettings(context: Context, packageName: String) {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:$packageName"),
+        ).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    enum class MoveOutcome { STARTED, ALREADY_IN_SAFE, NOT_READY, FAILED }
+
+    const val REQUEST_PROVISION = 4201
+
+    private fun Context.findActivity(): Activity? {
+        var ctx: Context? = this
+        while (ctx is ContextWrapper) {
+            if (ctx is Activity) return ctx
+            ctx = ctx.baseContext
+        }
+        return null
+    }
+}

@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -68,6 +69,7 @@ import android.provider.Settings
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kontur.privacy.core.notify.ProtectionPrefs
+import com.kontur.privacy.core.safe.SafeProfileManager
 import com.kontur.privacy.domain.model.AppRiskReport
 import com.kontur.privacy.ui.alert.AppIcon
 import com.kontur.privacy.ui.theme.riskColor
@@ -132,6 +134,7 @@ fun RadarScreen(
                 ) {
                     item(key = "monitor_toggle", span = { GridItemSpan(maxLineSpan) }) { MonitorToggle() }
                     item(key = "preinstall_toggle", span = { GridItemSpan(maxLineSpan) }) { PreInstallToggle() }
+                    item(key = "safe_block", span = { GridItemSpan(maxLineSpan) }) { SafeBlock() }
                     if (state.total == 0) {
                         item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyState() }
                     }
@@ -322,6 +325,7 @@ private fun PreInstallToggle() {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 active = ProtectionPrefs.isPreInstallActive(context)
+                ProtectionPrefs.syncMonitor(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -356,6 +360,125 @@ private fun PreInstallToggle() {
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun SafeBlock() {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var status by remember { mutableStateOf(SafeProfileManager.getStatus(context)) }
+    var apps by remember { mutableStateOf(SafeProfileManager.listSafeApps(context)) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                status = SafeProfileManager.getStatus(context)
+                apps = SafeProfileManager.listSafeApps(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(14.dp),
+        tonalElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = if (apps.isEmpty()) "🔒 Мой Сейф" else "🔒 Мой Сейф (${apps.size})",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            when {
+                !status.supported -> Text(
+                    text = "Рабочий профиль на этом устройстве не поддерживается. " +
+                        "Для рискованных приложений используйте «Ограничить права вручную» в досье.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                !status.hasManagedProfile -> {
+                    Text(
+                        text = "Отдельный рабочий профиль изолирует подозрительные приложения: " +
+                            "у них нет доступа к вашим данным, а в фоне их можно усыпить совсем.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(
+                        onClick = {
+                            if (!SafeProfileManager.provision(context)) {
+                                message = "Не удалось открыть создание профиля"
+                            }
+                        },
+                    ) {
+                        Text("Создать Сейф")
+                    }
+                }
+
+                !status.ready -> Text(
+                    text = status.reason ?: "Рабочий профиль недоступен",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                else -> {
+                    if (apps.isEmpty()) {
+                        Text(
+                            text = "Пока пусто. Откройте досье приложения и нажмите «Спрятать в Сейф».",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        apps.take(8).forEach { app ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = app.label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (app.suspended) {
+                                    Text(
+                                        text = "усыплено",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                        Button(
+                            onClick = {
+                                if (!SafeProfileManager.suspendAll(context)) {
+                                    message = "Не удалось запустить усыпление"
+                                }
+                            },
+                        ) {
+                            Text("Усыпить все")
+                        }
+                    }
+                }
+            }
+            message?.let { text ->
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
     }
 }
 
