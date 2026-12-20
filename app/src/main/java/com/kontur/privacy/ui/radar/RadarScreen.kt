@@ -45,12 +45,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -58,6 +63,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import android.content.Intent
+import android.provider.Settings
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kontur.privacy.core.notify.ProtectionPrefs
@@ -67,6 +74,13 @@ import com.kontur.privacy.ui.theme.riskColor
 
 /** Свежая установка: считаем NEW в течение недели. */
 private const val NEW_APP_WINDOW_MS = 7L * 24 * 60 * 60 * 1000
+
+/** Сколько карточек в группе видно по умолчанию (один ряд сетки из 2 колонок). */
+private const val PREVIEW_COUNT = 2
+
+private const val GROUP_HIGH = "high"
+private const val GROUP_MEDIUM = "medium"
+private const val GROUP_LOW = "low"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,40 +121,101 @@ fun RadarScreen(
                 )
             }
 
-            else -> LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                item(key = "monitor_toggle", span = { GridItemSpan(maxLineSpan) }) { MonitorToggle() }
-                if (state.total == 0) {
-                    item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyState() }
+            else -> {
+                var expandedGroups by remember { mutableStateOf(setOf<String>()) }
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    item(key = "monitor_toggle", span = { GridItemSpan(maxLineSpan) }) { MonitorToggle() }
+                    item(key = "preinstall_toggle", span = { GridItemSpan(maxLineSpan) }) { PreInstallToggle() }
+                    if (state.total == 0) {
+                        item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyState() }
+                    }
+                    riskSection(
+                        groupKey = GROUP_HIGH,
+                        title = "🔴 Высокий риск",
+                        reports = state.highRisk,
+                        onAppClick = onAppClick,
+                        expanded = GROUP_HIGH in expandedGroups,
+                        onToggle = {
+                            expandedGroups = if (GROUP_HIGH in expandedGroups) {
+                                expandedGroups - GROUP_HIGH
+                            } else {
+                                expandedGroups + GROUP_HIGH
+                            }
+                        },
+                    )
+                    riskSection(
+                        groupKey = GROUP_MEDIUM,
+                        title = "🟡 Средний риск",
+                        reports = state.mediumRisk,
+                        onAppClick = onAppClick,
+                        expanded = GROUP_MEDIUM in expandedGroups,
+                        onToggle = {
+                            expandedGroups = if (GROUP_MEDIUM in expandedGroups) {
+                                expandedGroups - GROUP_MEDIUM
+                            } else {
+                                expandedGroups + GROUP_MEDIUM
+                            }
+                        },
+                    )
+                    riskSection(
+                        groupKey = GROUP_LOW,
+                        title = "🟢 Безопасные",
+                        reports = state.lowRisk,
+                        onAppClick = onAppClick,
+                        expanded = GROUP_LOW in expandedGroups,
+                        onToggle = {
+                            expandedGroups = if (GROUP_LOW in expandedGroups) {
+                                expandedGroups - GROUP_LOW
+                            } else {
+                                expandedGroups + GROUP_LOW
+                            }
+                        },
+                    )
                 }
-                riskSection("Красные — высокий риск", state.highRisk, onAppClick)
-                riskSection("Жёлтые — стоит проверить", state.mediumRisk, onAppClick)
-                riskSection("Зелёные — всё спокойно", state.lowRisk, onAppClick)
             }
         }
     }
 }
 
 private fun androidx.compose.foundation.lazy.grid.LazyGridScope.riskSection(
+    groupKey: String,
     title: String,
     reports: List<AppRiskReport>,
     onAppClick: (String) -> Unit,
+    expanded: Boolean,
+    onToggle: () -> Unit,
 ) {
     if (reports.isEmpty()) return
-    item(key = "header_$title", span = { GridItemSpan(maxLineSpan) }) {
-        Text(
-            text = "$title (${reports.size})",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-        )
+    item(key = "header_$groupKey", span = { GridItemSpan(maxLineSpan) }) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = "$title (${reports.size})",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            if (reports.size > PREVIEW_COUNT) {
+                TextButton(onClick = onToggle) {
+                    Text(
+                        text = if (expanded) "Свернуть ▴" else "Показать все (${reports.size}) ▾",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
+        }
     }
-    items(items = reports, key = { it.packageName }) { report ->
+    val visible = if (expanded) reports else reports.take(PREVIEW_COUNT)
+    items(items = visible, key = { it.packageName }) { report ->
         AppCard(report = report, onClick = { onAppClick(report.packageName) })
     }
 }
@@ -233,6 +308,52 @@ private fun MonitorToggle() {
             onCheckedChange = { value ->
                 enabled = value
                 ProtectionPrefs.setEnabled(context, value)
+            },
+        )
+    }
+}
+
+@Composable
+private fun PreInstallToggle() {
+    val context = LocalContext.current
+    var active by remember { mutableStateOf(ProtectionPrefs.isPreInstallActive(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                active = ProtectionPrefs.isPreInstallActive(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = "Предупреждать ДО установки", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = "Если приложение с риском есть в базе, Контур покажет предупреждение " +
+                    "прямо на экране магазина или установщика. Для этого включите службу " +
+                    "«Контур» в разделе «Специальные возможности».",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = active,
+            onCheckedChange = { value ->
+                ProtectionPrefs.setPreInstallEnabled(context, value)
+                active = ProtectionPrefs.isPreInstallActive(context)
+                if (value) {
+                    runCatching {
+                        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    }
+                }
             },
         )
     }

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Контур</string>
+    <string name="accessibility_service_description">Контур смотрит экраны установщика и магазинов приложений, чтобы предупредить о риске ДО установки. Служба не читает переписки и не передаёт данные в сеть.</string>
 </resources>

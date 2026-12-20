@@ -27,6 +27,9 @@ interface VerdictDao {
     @Query("SELECT * FROM verdicts")
     fun observeAll(): Flow<List<VerdictEntity>>
 
+    @Query("SELECT * FROM verdicts")
+    suspend fun getAll(): List<VerdictEntity>
+
     @Query("SELECT COUNT(*) FROM verdicts")
     suspend fun count(): Int
 

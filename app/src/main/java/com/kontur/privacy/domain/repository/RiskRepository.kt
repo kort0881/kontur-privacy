@@ -18,6 +18,7 @@
 package com.kontur.privacy.domain.repository
 
 import com.kontur.privacy.domain.model.AppRiskReport
+import com.kontur.privacy.domain.model.RiskLevel
 import com.kontur.privacy.domain.model.Tracker
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -29,6 +30,13 @@ interface RiskRepository {
 
     fun observeReport(packageName: String): Flow<AppRiskReport?> =
         observeReports().map { reports -> reports.firstOrNull { it.packageName == packageName } }
+
+    /**
+     * Пакеты из базы вердиктов с уровнем риска HIGH или MEDIUM.
+     * Используется перехватом ДО установки: приложение ещё не стоит на устройстве,
+     * поэтому смотрим только в базу вердиктов.
+     */
+    suspend fun riskyVerdicts(): Map<String, RiskLevel> = emptyMap()
 
     /** Обновляет локальный кэш вердиктов из удалённой базы. */
     suspend fun refreshFromRemote(): Result<Unit>

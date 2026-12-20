@@ -73,6 +73,18 @@ class RiskRepositoryImpl @Inject constructor(
             }
         }
 
+    override suspend fun riskyVerdicts(): Map<String, RiskLevel> = withContext(Dispatchers.IO) {
+        ensureSeeded()
+        dao.getAll().mapNotNull { entity ->
+            val level = RiskLevel.fromString(entity.riskLevel)
+            if (level == RiskLevel.HIGH || level == RiskLevel.MEDIUM) {
+                entity.packageName to level
+            } else {
+                null
+            }
+        }.toMap()
+    }
+
     override suspend fun refreshFromRemote(): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val dto = api.fetchDatabase()

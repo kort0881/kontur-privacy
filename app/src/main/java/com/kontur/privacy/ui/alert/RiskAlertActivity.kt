@@ -20,6 +20,8 @@ package com.kontur.privacy.ui.alert
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -79,6 +81,19 @@ class RiskAlertActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Жёстко вешаем окно поверх всех: TYPE_APPLICATION_OVERLAY не даёт Google Play
+        // перекрыть предупреждение и забрать фокус после перерисовки своего экрана.
+        if (Settings.canDrawOverlays(this)) {
+            runCatching {
+                window.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+                window.setLayout(
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                )
+                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
 
         val packageName = intent.getStringExtra(EXTRA_PACKAGE).orEmpty()
         val label = intent.getStringExtra(EXTRA_LABEL).orEmpty()

@@ -17,7 +17,10 @@
  */
 package com.kontur.privacy.core.notify
 
+import android.content.ComponentName
 import android.content.Context
+import android.provider.Settings
+import com.kontur.privacy.core.accessibility.PreInstallAccessibilityService
 import com.kontur.privacy.core.service.ProtectionMonitorService
 
 /** Хранит выбор пользователя: включён ли постоянный монитор новых установок. */
@@ -25,6 +28,7 @@ object ProtectionPrefs {
 
     private const val PREFS = "kontur_protection"
     private const val KEY_ENABLED = "monitor_enabled"
+    private const val KEY_PREINSTALL_ENABLED = "preinstall_enabled"
 
     fun isEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -37,4 +41,32 @@ object ProtectionPrefs {
             .apply()
         if (enabled) ProtectionMonitorService.start(context) else ProtectionMonitorService.stop(context)
     }
+
+    /** Хочет ли пользователь предупреждения ДО установки (доступность). */
+    fun isPreInstallEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_PREINSTALL_ENABLED, false)
+
+    fun setPreInstallEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_PREINSTALL_ENABLED, enabled)
+            .apply()
+    }
+
+    /** Включён ли сейчас PreInstallAccessibilityService в системных настройках доступности. */
+    fun isPreInstallServiceEnabled(context: Context): Boolean {
+        val expected = ComponentName(context, PreInstallAccessibilityService::class.java)
+            .flattenToString()
+            .lowercase()
+        val enabled = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+        ).orEmpty().lowercase()
+        return enabled.split(':').any { it.trim() == expected }
+    }
+
+    /** Переключатель на экране «Радар»: активен, только если пользователь включил и службу. */
+    fun isPreInstallActive(context: Context): Boolean =
+        isPreInstallEnabled(context) && isPreInstallServiceEnabled(context)
 }

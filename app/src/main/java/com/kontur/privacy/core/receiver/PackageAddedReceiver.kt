@@ -22,6 +22,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import com.kontur.privacy.core.notify.NewAppNotifier
 import com.kontur.privacy.ui.alert.RiskAlertActivity
@@ -39,6 +41,16 @@ class PackageAddedReceiver : BroadcastReceiver() {
 
         val packageName = intent.data?.schemeSpecificPart ?: return
         if (packageName == context.packageName) return
+
+        // Одно событие приходит и статическому приёмнику, и приёмнику в сервисе —
+        // обрабатываем только первое за окно дебаунса.
+        val now = System.currentTimeMillis()
+        synchronized(lastHandled) {
+            val prev = lastHandled[packageName]
+            if (prev != null && now - prev < DEBOUNCE_MS) return
+            lastHandled[packageName] = now
+        }
+
         val pm = context.packageManager
 
         val appInfo = runCatching {
@@ -52,7 +64,26 @@ class PackageAddedReceiver : BroadcastReceiver() {
         val label = runCatching { pm.getApplicationLabel(appInfo).toString() }
             .getOrDefault(packageName)
         val replaced = action == Intent.ACTION_PACKAGE_REPLACED
+        val appContext = context.applicationContext
 
+        // Google Play через 0.5–1 с после установки перерисовывает экран и забирает фокус,
+        // поэтому окно показываем с задержкой: оно ляжет уже поверх финального экрана «Открыть».
+        val pendingResult = goAsync()
+        Handler(Looper.getMainLooper()).postDelayed({
+            try {
+                showAlertOrNotify(appContext, packageName, label, replaced)
+            } finally {
+                pendingResult.finish()
+            }
+        }, ALERT_DELAY_MS)
+    }
+
+    private fun showAlertOrNotify(
+        context: Context,
+        packageName: String,
+        label: String,
+        replaced: Boolean,
+    ) {
         // Есть разрешение «Поверх других окон» — показываем диалог-предупреждение поверх экрана.
         // Это же разрешение даёт право стартовать Activity из фона на Android 10+.
         if (Settings.canDrawOverlays(context)) {
@@ -77,5 +108,11 @@ class PackageAddedReceiver : BroadcastReceiver() {
             label = label,
             replaced = replaced,
         )
+    }
+
+    companion object {
+        private const val ALERT_DELAY_MS = 1500L
+        private const val DEBOUNCE_MS = 3000L
+        private val lastHandled = HashMap<String, Long>()
     }
 }
