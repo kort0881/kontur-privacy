@@ -28,9 +28,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -49,15 +53,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kontur.privacy.core.notify.ProtectionPrefs
 import com.kontur.privacy.domain.model.AppRiskReport
-import com.kontur.privacy.domain.model.RiskLevel
+import com.kontur.privacy.ui.alert.AppIcon
 import com.kontur.privacy.ui.theme.riskColor
+
+/** Свежая установка: считаем NEW в течение недели. */
+private const val NEW_APP_WINDOW_MS = 7L * 24 * 60 * 60 * 1000
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,14 +107,16 @@ fun RadarScreen(
                 )
             }
 
-            else -> LazyColumn(
+            else -> LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
                 modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                item(key = "monitor_toggle") { MonitorToggle() }
+                item(key = "monitor_toggle", span = { GridItemSpan(maxLineSpan) }) { MonitorToggle() }
                 if (state.total == 0) {
-                    item { EmptyState() }
+                    item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyState() }
                 }
                 riskSection("Красные — высокий риск", state.highRisk, onAppClick)
                 riskSection("Жёлтые — стоит проверить", state.mediumRisk, onAppClick)
@@ -115,55 +126,83 @@ fun RadarScreen(
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.riskSection(
+private fun androidx.compose.foundation.lazy.grid.LazyGridScope.riskSection(
     title: String,
     reports: List<AppRiskReport>,
     onAppClick: (String) -> Unit,
 ) {
     if (reports.isEmpty()) return
-    item(key = "header_$title") {
+    item(key = "header_$title", span = { GridItemSpan(maxLineSpan) }) {
         Text(
             text = "$title (${reports.size})",
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
         )
     }
     items(items = reports, key = { it.packageName }) { report ->
-        AppRow(report = report, onClick = { onAppClick(report.packageName) })
+        AppCard(report = report, onClick = { onAppClick(report.packageName) })
     }
 }
 
 @Composable
-private fun AppRow(report: AppRiskReport, onClick: () -> Unit) {
-    Row(
+private fun AppCard(report: AppRiskReport, onClick: () -> Unit) {
+    val isNew = System.currentTimeMillis() - report.installedAt in 0..NEW_APP_WINDOW_MS
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(14.dp),
+        tonalElevation = 1.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .clickable(onClick = onClick),
     ) {
-        Box(
-            modifier = Modifier
-                .size(12.dp)
-                .clip(CircleShape)
-                .background(riskColor(report.riskLevel)),
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = report.appLabel, style = MaterialTheme.typography.bodyLarge)
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                AppIcon(packageName = report.packageName, modifier = Modifier.size(48.dp))
+                Row(
+                    modifier = Modifier.align(Alignment.TopEnd),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (isNew) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primary,
+                            contentColor = Color.White,
+                            shape = RoundedCornerShape(6.dp),
+                        ) {
+                            Text(
+                                text = "NEW",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp)
+                            .background(riskColor(report.riskLevel), CircleShape),
+                    )
+                }
+            }
             Text(
-                text = report.packageName,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = report.appLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             val firstReason = report.reasons.firstOrNull()
             if (!firstReason.isNullOrBlank()) {
                 Text(
                     text = firstReason,
                     style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -177,7 +216,7 @@ private fun MonitorToggle() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

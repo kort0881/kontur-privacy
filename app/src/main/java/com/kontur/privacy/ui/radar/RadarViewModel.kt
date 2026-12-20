@@ -56,9 +56,12 @@ class RadarViewModel @Inject constructor(
         RadarUiState(
             isLoading = false,
             isRefreshing = isRefreshing,
-            highRisk = reports.filter { it.riskLevel == com.kontur.privacy.domain.model.RiskLevel.HIGH },
-            mediumRisk = reports.filter { it.riskLevel == com.kontur.privacy.domain.model.RiskLevel.MEDIUM },
-            lowRisk = reports.filter { it.riskLevel == com.kontur.privacy.domain.model.RiskLevel.LOW },
+            highRisk = reports.filter { it.riskLevel == com.kontur.privacy.domain.model.RiskLevel.HIGH }
+                .sortedByDescending { it.installedAt },
+            mediumRisk = reports.filter { it.riskLevel == com.kontur.privacy.domain.model.RiskLevel.MEDIUM }
+                .sortedByDescending { it.installedAt },
+            lowRisk = reports.filter { it.riskLevel == com.kontur.privacy.domain.model.RiskLevel.LOW }
+                .sortedByDescending { it.installedAt },
         )
     }.catch { throwable ->
         emit(RadarUiState(isLoading = false, error = throwable.message ?: "Не удалось прочитать приложения"))

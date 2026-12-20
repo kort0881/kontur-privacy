@@ -23,6 +23,7 @@ data class AppRiskReport(
     val packageName: String,
     val appLabel: String,
     val versionName: String?,
+    val installedAt: Long,
     val riskLevel: RiskLevel,
     val reasons: List<String>,
     val recommendation: String,

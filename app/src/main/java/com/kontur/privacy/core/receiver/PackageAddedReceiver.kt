@@ -22,7 +22,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.provider.Settings
 import com.kontur.privacy.core.notify.NewAppNotifier
+import com.kontur.privacy.ui.alert.RiskAlertActivity
 
 /** Реагирует на установку и обновление пакетов и шлёт локальное уведомление. */
 class PackageAddedReceiver : BroadcastReceiver() {
@@ -36,6 +38,7 @@ class PackageAddedReceiver : BroadcastReceiver() {
         if (action == Intent.ACTION_PACKAGE_ADDED && intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return
 
         val packageName = intent.data?.schemeSpecificPart ?: return
+        if (packageName == context.packageName) return
         val pm = context.packageManager
 
         val appInfo = runCatching {
@@ -48,12 +51,31 @@ class PackageAddedReceiver : BroadcastReceiver() {
 
         val label = runCatching { pm.getApplicationLabel(appInfo).toString() }
             .getOrDefault(packageName)
+        val replaced = action == Intent.ACTION_PACKAGE_REPLACED
 
+        // Есть разрешение «Поверх других окон» — показываем диалог-предупреждение поверх экрана.
+        // Это же разрешение даёт право стартовать Activity из фона на Android 10+.
+        if (Settings.canDrawOverlays(context)) {
+            val alertIntent = Intent(context, RiskAlertActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+                putExtra(RiskAlertActivity.EXTRA_PACKAGE, packageName)
+                putExtra(RiskAlertActivity.EXTRA_LABEL, label)
+                putExtra(RiskAlertActivity.EXTRA_REPLACED, replaced)
+            }
+            runCatching { context.startActivity(alertIntent) }.onFailure {
+                NewAppNotifier.notify(context, packageName, label, replaced)
+            }
+            return
+        }
+
+        // Fallback: обычный пуш-баннер.
         NewAppNotifier.notify(
             context = context,
             packageName = packageName,
             label = label,
-            replaced = action == Intent.ACTION_PACKAGE_REPLACED,
+            replaced = replaced,
         )
     }
 }

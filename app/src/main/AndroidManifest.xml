@@ -11,6 +11,8 @@
     <!-- Постоянный монитор новых установок -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Показ предупреждения поверх других окон при установке -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Загрузка удалённой базы вердиктов (database.json) -->
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -29,6 +31,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ui.alert.RiskAlertActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.Kontur.Alert" />
 
         <!-- Перехват установки/обновления приложений -->
         <receiver

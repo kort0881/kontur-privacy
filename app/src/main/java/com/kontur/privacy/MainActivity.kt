@@ -18,18 +18,30 @@
 package com.kontur.privacy
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.rememberNavController
 import com.kontur.privacy.core.notify.ProtectionPrefs
 import com.kontur.privacy.core.service.ProtectionMonitorService
 import com.kontur.privacy.ui.navigation.KonturNavHost
+import com.kontur.privacy.ui.navigation.Routes
 import com.kontur.privacy.ui.theme.KonturTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -41,9 +53,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             KonturTheme {
+                val context = LocalContext.current
                 val permissionLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.RequestPermission(),
                 ) { /* отказ не мешает работе приложения */ }
+
+                var showOverlayDialog by remember {
+                    mutableStateOf(!Settings.canDrawOverlays(context))
+                }
 
                 LaunchedEffect(Unit) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -57,8 +74,42 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                KonturNavHost(navController = rememberNavController())
+                if (showOverlayDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showOverlayDialog = false },
+                        title = { Text("Показ предупреждений поверх окон") },
+                        text = {
+                            Text(
+                                "Разрешите показ поверх других окон, чтобы предупреждения о рисках " +
+                                    "появлялись сразу при установке программ.",
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                showOverlayDialog = false
+                                val intent = Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:${context.packageName}"),
+                                )
+                                runCatching { context.startActivity(intent) }
+                            }) { Text("Разрешить") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showOverlayDialog = false }) { Text("Позже") }
+                        },
+                    )
+                }
+
+                val openPackage = intent?.getStringExtra(EXTRA_OPEN_PACKAGE)
+                KonturNavHost(
+                    navController = rememberNavController(),
+                    startDestination = if (openPackage != null) Routes.dossier(openPackage) else Routes.RADAR,
+                )
             }
         }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_PACKAGE = "extra_open_package"
     }
 }

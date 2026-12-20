@@ -169,7 +169,7 @@ private fun TrackersSection(state: DossierUiState) {
             ) {
                 CircularProgressIndicator(modifier = Modifier.padding(4.dp))
                 Text(
-                    text = "Спрашиваем Exodus Privacy…",
+                    text = "Ищем трекеры в приложении…",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -199,18 +199,12 @@ private fun TrackersSection(state: DossierUiState) {
 
         state.trackersNotFound -> SectionCard(title = "Обнаруженные трекеры") {
             Text(
-                text = "Exodus Privacy не знает это приложение или не нашёл в нём трекеров.",
+                text = "Трекеры не обнаружены: в приложении не нашлось известных библиотек аналитики и рекламы.",
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
 
-        state.trackersError != null -> SectionCard(title = "Обнаруженные трекеры") {
-            Text(
-                text = "Не удалось получить данные Exodus Privacy: ${state.trackersError}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        else -> Unit
     }
 }
 

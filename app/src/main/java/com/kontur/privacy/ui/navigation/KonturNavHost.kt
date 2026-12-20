@@ -27,10 +27,13 @@ import com.kontur.privacy.ui.dossier.DossierScreen
 import com.kontur.privacy.ui.radar.RadarScreen
 
 @Composable
-fun KonturNavHost(navController: NavHostController) {
+fun KonturNavHost(
+    navController: NavHostController,
+    startDestination: String = Routes.RADAR,
+) {
     NavHost(
         navController = navController,
-        startDestination = Routes.RADAR,
+        startDestination = startDestination,
     ) {
         composable(Routes.RADAR) {
             RadarScreen(

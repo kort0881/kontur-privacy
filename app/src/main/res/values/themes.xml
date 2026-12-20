@@ -3,4 +3,12 @@
     <style name="Theme.Kontur" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>
     </style>
+
+    <!-- Диалоговое окно RiskAlertActivity: прозрачный фон, карточка рисуется в Compose -->
+    <style name="Theme.Kontur.Alert" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
 </resources>

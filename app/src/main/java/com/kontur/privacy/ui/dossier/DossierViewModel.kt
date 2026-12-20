@@ -75,23 +75,20 @@ class DossierViewModel @Inject constructor(
     )
 
     init {
-        loadTrackersIfUnknownApp()
+        loadTrackers()
     }
 
-    /** Exodus Privacy спрашиваем только для приложений без вердикта в нашей базе. */
-    private fun loadTrackersIfUnknownApp() {
+    /** Трекеры: Exodus API (если задан токен), иначе/при сбое — оффлайн-анализ APK. */
+    private fun loadTrackers() {
         viewModelScope.launch {
-            val report = repository.observeReport(packageName).filterNotNull().firstOrNull() ?: return@launch
-            if (report.hasVerdictInDatabase) return@launch
-
             trackersState.value = TrackerSection(loading = true)
             val result = repository.fetchTrackers(packageName)
             trackersState.value = result.fold(
                 onSuccess = { list ->
                     TrackerSection(loading = false, trackers = list, notFound = list.isEmpty())
                 },
-                onFailure = { error ->
-                    TrackerSection(loading = false, error = error.message ?: "Exodus Privacy недоступен")
+                onFailure = {
+                    TrackerSection(loading = false, notFound = true)
                 },
             )
         }

@@ -17,8 +17,10 @@
  */
 package com.kontur.privacy.data.repository
 
+import com.kontur.privacy.BuildConfig
 import com.kontur.privacy.core.scanner.DangerousCombinationAnalyzer
 import com.kontur.privacy.core.scanner.InstalledAppsScanner
+import com.kontur.privacy.core.scanner.LocalTrackerScanner
 import com.kontur.privacy.data.local.DefaultDatabaseSource
 import com.kontur.privacy.data.local.VerdictDao
 import com.kontur.privacy.data.local.VerdictEntity
@@ -50,6 +52,7 @@ class RiskRepositoryImpl @Inject constructor(
     private val defaultDatabase: DefaultDatabaseSource,
     private val api: RiskApi,
     private val exodusApi: ExodusApi,
+    private val localTrackerScanner: LocalTrackerScanner,
     private val json: Json,
 ) : RiskRepository {
 
@@ -81,10 +84,31 @@ class RiskRepositoryImpl @Inject constructor(
 
     override suspend fun fetchTrackers(packageName: String): Result<List<Tracker>> =
         withContext(Dispatchers.IO) {
-            runCatching {
+            val localScan = suspend {
+                runCatching { localTrackerScanner.scan(packageName) }.getOrDefault(emptyList<Tracker>())
+            }
+            if (BuildConfig.EXODUS_API_TOKEN.isBlank()) {
+                return@withContext Result.success(localScan())
+            }
+            val remote = runCatching {
                 val raw = exodusApi.getDetails(packageName)
                 ExodusMapper.parseDetails(packageName, raw, json)
             }
+            remote.fold(
+                onSuccess = { list ->
+                    // Если Exodus не знает приложение — не оставляем пустоту, пробуем локальный скан.
+                    if (list.isNotEmpty()) Result.success(list) else Result.success(localScan())
+                },
+                onFailure = { error ->
+                    // 401 и любые сетевые сбои — молча уходим на оффлайн-анализатор.
+                    val fallback = localScan()
+                    if (fallback.isNotEmpty()) {
+                        Result.success(fallback)
+                    } else {
+                        Result.success(emptyList<Tracker>())
+                    }
+                },
+            )
         }
 
     private suspend fun ensureSeeded() = seedMutex.withLock {
@@ -121,6 +145,7 @@ class RiskRepositoryImpl @Inject constructor(
                 packageName = app.packageName,
                 appLabel = app.label,
                 versionName = app.versionName,
+                installedAt = app.installedAt,
                 riskLevel = level,
                 reasons = reasons,
                 recommendation = recommendation,
