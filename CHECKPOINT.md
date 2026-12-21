@@ -36,6 +36,7 @@ cd /mnt/f/hermes/01-PROJECTS/projects/kontur-privacy
 local.properties: sdk.dir=/home/aleksandr/android-sdk (gitignored).
 
 Статус на 2026-12-21 (после теста на Xiaomi):
+- Проверено владельцем на Xiaomi: перехват ДО установки и сценарий «Второго пространства» работают.
 - Перехват ДО установки: в database.json у всех 117 записей появилось поле name
   (ВКонтакте, MAX, ТамТам, Яндекс Мессенджер и т.д.); RiskEntryDto/VerdictEntity + Room v2.
   PreInstallAccessibilityService кэширует названия (длина >= 3, точное совпадение без учёта
