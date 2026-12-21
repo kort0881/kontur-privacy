@@ -116,6 +116,47 @@ EXODUS_API_TOKEN=ваш_токен_с_reports.exodus-privacy.eu.org
 Без токена приложение собирается и работает, но блок трекеров покажет
 «Не удалось получить данные Exodus Privacy».
 
+## Политика конфиденциальности и дисклеймер
+
+- Приложение работает **полностью локально на устройстве**. Никакие списки установленных
+  программ, текст экранов из службы доступности или персональные данные не отправляются
+  на серверы разработчика.
+- Сетевые запросы используются исключительно для загрузки публичного справочника
+  `database.json` и (при наличии токена) проверки трекеров через API Exodus Privacy.
+- Оценки рисков носят **информационно-справочный характер** и основаны на публичных
+  реестрах и анализе запрашиваемых разрешений ОС; они не являются аудитом безопасности.
+- Лицензия: **GNU GPLv3**, исходный код открыт (`kort0881`).
+
+Полный текст: [`PRIVACY.md`](PRIVACY.md). Он же встроен в раздел «О приложении» (AboutDialog).
+
+## Релиз 1.0.0
+
+- APK: `Kontur-v1.0.0-release.apk` (com.kontur.privacy, versionCode 1, versionName 1.0.0)
+- SHA-256: `dec67bacf636ea0a38186d842911262f27b6d546d69579ff5d0badaf1e8c853a`
+- VirusTotal (чистый отчёт, 0/65): https://www.virustotal.com/gui/file/dec67bacf636ea0a38186d842911262f27b6d546d69579ff5d0badaf1e8c853a
+- Подпись: APK Signature Scheme v2, сертификат SHA-256 `0380b9bf5ab5ad7a7ea56889e4038da41812dbcf63544b2725c8a5ee21f39fef`
+- Публичный справочник для зеркала: `app/src/main/assets/default_database.json` (117 записей)
+  → выкладывается как `https://dostupnety.website/kontur/database.json`.
+
+## Сборка release
+
+```bash
+./gradlew assembleRelease --offline
+```
+
+Release подписывается ключом из `local.properties` (файл в `.gitignore`):
+
+```properties
+RELEASE_STORE_FILE=/home/aleksandr/keys/kontur-release.jks
+RELEASE_STORE_PASSWORD=...
+RELEASE_KEY_ALIAS=kontur-release
+RELEASE_KEY_PASSWORD=...
+```
+
+Если ключа на машине нет, сборка не падает: используется отладочная подпись (fallback).
+В release включены R8 (`isMinifyEnabled = true`) и `isShrinkResources = true`, правила —
+`app/proguard-rules.pro` (keep для DTO, Room, Retrofit).
+
 ## Разрешения приложения
 
 - `QUERY_ALL_PACKAGES` — список установленных приложений.

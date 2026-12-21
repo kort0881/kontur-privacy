@@ -12,6 +12,19 @@ val localProperties = Properties().apply {
 val exodusApiToken: String =
     (localProperties.getProperty("EXODUS_API_TOKEN") ?: System.getenv("EXODUS_API_TOKEN") ?: "").trim()
 
+// Release-подпись: параметры из local.properties (файл в .gitignore) или переменных окружения.
+// Если ключа на машине нет — release собирается с отладочной подписью (fallback, чтобы сборка не падала).
+val releaseStoreFile: String =
+    (localProperties.getProperty("RELEASE_STORE_FILE") ?: System.getenv("RELEASE_STORE_FILE") ?: "").trim()
+val releaseStorePassword: String =
+    (localProperties.getProperty("RELEASE_STORE_PASSWORD") ?: System.getenv("RELEASE_STORE_PASSWORD") ?: "").trim()
+val releaseKeyAlias: String =
+    (localProperties.getProperty("RELEASE_KEY_ALIAS") ?: System.getenv("RELEASE_KEY_ALIAS") ?: "").trim()
+val releaseKeyPassword: String =
+    (localProperties.getProperty("RELEASE_KEY_PASSWORD") ?: System.getenv("RELEASE_KEY_PASSWORD") ?: "").trim()
+val hasReleaseKey = releaseStoreFile.isNotEmpty() && file(releaseStoreFile).exists() &&
+    releaseStorePassword.isNotEmpty() && releaseKeyAlias.isNotEmpty()
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -30,16 +43,28 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
         vectorDrawables { useSupportLibrary = true }
         buildConfigField("String", "EXODUS_API_TOKEN", "\"$exodusApiToken\"")
         buildConfigField("String", "EXODUS_BASE_URL", "\"https://reports.exodus-privacy.eu.org/\"")
+    }
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword.ifEmpty { releaseStorePassword }
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -60,6 +85,11 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    // lint-vital тянет lint-gradle из сети, а сборка идёт с --offline: отключаем в release.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
     }
     packaging {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }

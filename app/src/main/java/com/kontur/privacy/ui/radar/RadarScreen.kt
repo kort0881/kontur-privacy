@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -212,7 +214,10 @@ fun RadarScreen(
             onDismissRequest = { showAbout = false },
             title = { Text("О приложении") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                ) {
                     Text(
                         text = KonturBrand.SIGNATURE,
                         style = MaterialTheme.typography.titleMedium,
@@ -222,6 +227,45 @@ fun RadarScreen(
                     Text(
                         text = "Контур — аудит приватности установленных приложений. " +
                             "Показывает, что приложение знает о вас, и помогает изолировать опасное.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        text = "Версия 1.0.0",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "Политика конфиденциальности",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "Приложение работает полностью локально на устройстве. " +
+                            "Списки установленных программ, текст экранов из службы доступности " +
+                            "и любые персональные данные не отправляются на серверы разработчика " +
+                            "и никуда не передаются.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        text = "Сетевые запросы используются исключительно для загрузки публичного " +
+                            "справочника database.json и (при наличии токена) проверки трекеров " +
+                            "через API Exodus Privacy.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        text = "Дисклеймер",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "Оценки рисков носят информационно-справочный характер и основаны " +
+                            "на публичных реестрах и анализе запрашиваемых разрешений ОС. " +
+                            "Они не являются юридическим заключением или аудитом безопасности " +
+                            "и не заменяют решения самого пользователя.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        text = "Лицензия: GNU GPLv3. Исходный код открыт: github.com/kort0881.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Text(
