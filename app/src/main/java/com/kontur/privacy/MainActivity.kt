@@ -38,8 +38,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.rememberNavController
+import com.kontur.privacy.core.notify.OnboardingPrefs
 import com.kontur.privacy.core.notify.ProtectionPrefs
 import com.kontur.privacy.ui.navigation.KonturNavHost
+import com.kontur.privacy.ui.onboarding.OnboardingScreen
 import com.kontur.privacy.ui.navigation.Routes
 import com.kontur.privacy.ui.theme.KonturTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -57,8 +59,15 @@ class MainActivity : ComponentActivity() {
                     contract = ActivityResultContracts.RequestPermission(),
                 ) { /* отказ не мешает работе приложения */ }
 
+                val openPackage = intent?.getStringExtra(EXTRA_OPEN_PACKAGE)
+                var onboardingDone by remember {
+                    mutableStateOf(OnboardingPrefs.isDone(context) || openPackage != null)
+                }
                 var showOverlayDialog by remember {
-                    mutableStateOf(!Settings.canDrawOverlays(context))
+                    mutableStateOf(
+                        OnboardingPrefs.isDone(context) &&
+                            !Settings.canDrawOverlays(context),
+                    )
                 }
 
                 LaunchedEffect(Unit) {
@@ -71,6 +80,26 @@ class MainActivity : ComponentActivity() {
                     if (ProtectionPrefs.isEnabled(this@MainActivity)) {
                         ProtectionPrefs.syncMonitor(this@MainActivity)
                     }
+                }
+
+                if (!onboardingDone) {
+                    OnboardingScreen(
+                        onFinish = {
+                            onboardingDone = true
+                            if (ProtectionPrefs.isEnabled(this@MainActivity)) {
+                                ProtectionPrefs.syncMonitor(this@MainActivity)
+                            }
+                        },
+                        onRequestNotifications = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                                android.content.pm.PackageManager.PERMISSION_GRANTED
+                            ) {
+                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        },
+                    )
+                    return@KonturTheme
                 }
 
                 if (showOverlayDialog) {
@@ -99,7 +128,6 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                val openPackage = intent?.getStringExtra(EXTRA_OPEN_PACKAGE)
                 KonturNavHost(
                     navController = rememberNavController(),
                     startDestination = if (openPackage != null) Routes.dossier(openPackage) else Routes.RADAR,

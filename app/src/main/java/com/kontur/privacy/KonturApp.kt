@@ -18,7 +18,36 @@
 package com.kontur.privacy
 
 import android.app.Application
+import com.kontur.privacy.core.notify.RiskDbPrefs
+import com.kontur.privacy.domain.repository.RiskRepository
 import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 @HiltAndroidApp
-class KonturApp : Application()
+class KonturApp : Application() {
+
+    @Inject
+    lateinit var repository: RiskRepository
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    override fun onCreate() {
+        super.onCreate()
+        // Фоновое обновление базы рисков раз в сутки. Любая ошибка сети глотается:
+        // приложение продолжает работать на встроенных 117 вердиктах.
+        val lastSync = RiskDbPrefs.lastSyncMs(this)
+        if (System.currentTimeMillis() - lastSync > SYNC_INTERVAL_MS) {
+            appScope.launch {
+                runCatching { repository.refreshFromRemote() }
+            }
+        }
+    }
+
+    private companion object {
+        const val SYNC_INTERVAL_MS = 24L * 60 * 60 * 1000
+    }
+}

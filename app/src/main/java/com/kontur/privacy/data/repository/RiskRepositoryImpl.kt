@@ -18,9 +18,11 @@
 package com.kontur.privacy.data.repository
 
 import com.kontur.privacy.BuildConfig
+import com.kontur.privacy.core.notify.RiskDbPrefs
 import com.kontur.privacy.core.scanner.DangerousCombinationAnalyzer
 import com.kontur.privacy.core.scanner.InstalledAppsScanner
 import com.kontur.privacy.core.scanner.LocalTrackerScanner
+import android.content.Context
 import com.kontur.privacy.data.local.DefaultDatabaseSource
 import com.kontur.privacy.data.local.VerdictDao
 import com.kontur.privacy.data.local.VerdictEntity
@@ -34,6 +36,7 @@ import com.kontur.privacy.domain.model.Tracker
 import com.kontur.privacy.domain.repository.RiskRepository
 import javax.inject.Inject
 import javax.inject.Singleton
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -54,6 +57,7 @@ class RiskRepositoryImpl @Inject constructor(
     private val exodusApi: ExodusApi,
     private val localTrackerScanner: LocalTrackerScanner,
     private val json: Json,
+    @ApplicationContext private val context: Context,
 ) : RiskRepository {
 
     private val seedMutex = Mutex()
@@ -86,12 +90,29 @@ class RiskRepositoryImpl @Inject constructor(
     }
 
     override suspend fun refreshFromRemote(): Result<Unit> = withContext(Dispatchers.IO) {
-        runCatching {
-            val dto = api.fetchDatabase()
-            require(dto.entries.isNotEmpty()) { "Удалённая база вердиктов пуста" }
-            val now = System.currentTimeMillis()
-            dao.upsertAll(dto.entries.map { it.toEntity(now) })
+        var lastError: Throwable? = null
+        for (url in DATABASE_URLS) {
+            val attempt = runCatching {
+                val dto = api.fetchDatabase(url)
+                require(dto.entries.isNotEmpty()) { "Удалённая база вердиктов пуста" }
+                val now = System.currentTimeMillis()
+                dao.upsertAll(dto.entries.map { it.toEntity(now) })
+                RiskDbPrefs.markSynced(context, now)
+            }
+            if (attempt.isSuccess) return@withContext Result.success(Unit)
+            lastError = attempt.exceptionOrNull()
         }
+        // Сеть недоступна или все источники ответили ошибкой: оставляем локальные
+        // вердикты нетронутыми, пользователю ничего не показываем.
+        Result.failure(lastError ?: IllegalStateException("Нет доступных источников базы"))
+    }
+
+    private companion object {
+        /** Источники базы вердиктов: GitHub Raw и зеркало экосистемы DOSTUPNETY. */
+        val DATABASE_URLS = listOf(
+            "https://raw.githubusercontent.com/kontur-privacy/verdicts/main/database.json",
+            "https://dostupnety.website/kontur/database.json",
+        )
     }
 
     override suspend fun fetchTrackers(packageName: String): Result<List<Tracker>> =

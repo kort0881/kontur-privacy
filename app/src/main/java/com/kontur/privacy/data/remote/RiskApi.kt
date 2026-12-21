@@ -18,8 +18,10 @@
 package com.kontur.privacy.data.remote
 
 import retrofit2.http.GET
+import retrofit2.http.Url
 
 interface RiskApi {
-    @GET("database.json")
-    suspend fun fetchDatabase(): RiskDatabaseDto
+    /** Загружает database.json по любому абсолютному URL. */
+    @GET
+    suspend fun fetchDatabase(@Url url: String): RiskDatabaseDto
 }
