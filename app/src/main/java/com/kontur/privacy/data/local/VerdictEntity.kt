@@ -24,6 +24,7 @@ import com.kontur.privacy.data.remote.RiskEntryDto
 @Entity(tableName = "verdicts")
 data class VerdictEntity(
     @PrimaryKey val packageName: String,
+    val name: String = "",
     val riskLevel: String,
     val reasons: List<String>,
     val recommendation: String,
@@ -32,6 +33,7 @@ data class VerdictEntity(
 
 fun RiskEntryDto.toEntity(updatedAt: Long = System.currentTimeMillis()) = VerdictEntity(
     packageName = packageName,
+    name = name,
     riskLevel = riskLevel,
     reasons = reasons,
     recommendation = recommendation,

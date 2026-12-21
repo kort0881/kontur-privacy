@@ -47,7 +47,9 @@ object ProtectionPrefs {
      * при включённом PreInstallAccessibilityService процесс и так жив, значок в шторке не нужен.
      */
     fun syncMonitor(context: Context) {
-        if (isEnabled(context) && !isPreInstallServiceEnabled(context)) {
+        // Монитор работает как страховка всегда, пока защита включена — даже если служба
+        // доступности активна или система её внезапно сбросила.
+        if (isEnabled(context)) {
             ProtectionMonitorService.start(context)
         } else {
             ProtectionMonitorService.stop(context)

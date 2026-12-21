@@ -4,6 +4,7 @@
   "entries": [
     {
       "packageName": "com.vkontakte.android",
+      "name": "ВКонтакте",
       "riskLevel": "HIGH",
       "reasons": [
         "Входит в реестр организаторов распространения информации (ОРИ): переписка и метаданные хранятся и доступны по запросу",
@@ -14,6 +15,7 @@
     },
     {
       "packageName": "com.vk.messenger",
+      "name": "VK Мессенджер",
       "riskLevel": "HIGH",
       "reasons": [
         "Мессенджер VK из реестра ОРИ — переписка не защищена сквозным шифрованием",
@@ -24,6 +26,7 @@
     },
     {
       "packageName": "ru.ok.android",
+      "name": "Одноклассники",
       "riskLevel": "HIGH",
       "reasons": [
         "Одноклассники в реестре ОРИ: личные сообщения и метаданные хранятся на серверах компании",
@@ -34,6 +37,7 @@
     },
     {
       "packageName": "ru.yandex.messenger",
+      "name": "Яндекс Мессенджер",
       "riskLevel": "HIGH",
       "reasons": [
         "Яндекс Мессенджер в реестре ОРИ — переписка хранится и может выдаваться по запросу",
@@ -44,6 +48,7 @@
     },
     {
       "packageName": "ru.mail.android.mailapp",
+      "name": "Почта Mail",
       "riskLevel": "HIGH",
       "reasons": [
         "Почта Mail.ru в реестре ОРИ: письма и метаданные хранятся на серверах VK",
@@ -54,6 +59,7 @@
     },
     {
       "packageName": "ru.mail.cloud",
+      "name": "Облако Mail",
       "riskLevel": "HIGH",
       "reasons": [
         "Облако Mail.ru — хранение личных файлов и фото под аккаунтом экосистемы VK",
@@ -64,6 +70,7 @@
     },
     {
       "packageName": "ru.ok.tamtam",
+      "name": "ТамТам",
       "riskLevel": "HIGH",
       "reasons": [
         "ТамТам в реестре ОРИ: сообщения и метаданные хранятся на серверах VK",
@@ -74,6 +81,7 @@
     },
     {
       "packageName": "ru.max",
+      "name": "MAX",
       "riskLevel": "HIGH",
       "reasons": [
         "MAX (OneMe) — российский мессенджер, подпадающий под требования ОРИ к хранению переписки",
@@ -84,6 +92,7 @@
     },
     {
       "packageName": "ru.rostel",
+      "name": "Ростелеком",
       "riskLevel": "HIGH",
       "reasons": [
         "Госуслуги — доступ к паспортным данным, ИНН, СНИЛС и другим чувствительным документам",
@@ -94,6 +103,7 @@
     },
     {
       "packageName": "ru.sberbankmobile",
+      "name": "Сбербанк Онлайн",
       "riskLevel": "HIGH",
       "reasons": [
         "СберБанк — доступ к счетам, картам и переводам; критичный финансовый аккаунт",
@@ -104,6 +114,7 @@
     },
     {
       "packageName": "com.idamob.tinkoff.android",
+      "name": "Т-Банк",
       "riskLevel": "HIGH",
       "reasons": [
         "Т-Банк — банковское приложение с полным доступом к финансам и переводам",
@@ -114,6 +125,7 @@
     },
     {
       "packageName": "com.alfa.bank.android",
+      "name": "Альфа-Банк",
       "riskLevel": "HIGH",
       "reasons": [
         "Альфа-Банк — доступ к счетам, картам и переводам",
@@ -124,6 +136,7 @@
     },
     {
       "packageName": "ru.vtb24.mobilebanking.android",
+      "name": "ВТБ Онлайн",
       "riskLevel": "HIGH",
       "reasons": [
         "ВТБ — банковское приложение с доступом к счетам и переводам",
@@ -134,6 +147,7 @@
     },
     {
       "packageName": "ru.gazprombank.android.mobilebank",
+      "name": "Газпромбанк",
       "riskLevel": "HIGH",
       "reasons": [
         "Газпромбанк — доступ к счетам, картам и переводам",
@@ -144,6 +158,7 @@
     },
     {
       "packageName": "ru.yandex.money",
+      "name": "ЮMoney",
       "riskLevel": "HIGH",
       "reasons": [
         "ЮMoney — платёжный сервис с доступом к кошельку и привязанным картам",
@@ -154,6 +169,7 @@
     },
     {
       "packageName": "ru.yandex.taxi",
+      "name": "Яндекс Go",
       "riskLevel": "HIGH",
       "reasons": [
         "Яндекс Go — постоянная точная геолокация и история поездок",
@@ -164,6 +180,7 @@
     },
     {
       "packageName": "ru.yandex.yandexmaps",
+      "name": "Яндекс Карты",
       "riskLevel": "HIGH",
       "reasons": [
         "Яндекс Карты — постоянный доступ к точной геолокации и истории перемещений",
@@ -174,6 +191,7 @@
     },
     {
       "packageName": "ru.yandex.searchplugin",
+      "name": "Яндекс",
       "riskLevel": "HIGH",
       "reasons": [
         "Яндекс с Алисой — голосовой помощник слушает микрофон и хранит историю запросов",
@@ -184,6 +202,7 @@
     },
     {
       "packageName": "ru.yandex.disk",
+      "name": "Яндекс Диск",
       "riskLevel": "HIGH",
       "reasons": [
         "Яндекс Диск — доступ ко всем вашим файлам и фото в облаке",
@@ -194,6 +213,7 @@
     },
     {
       "packageName": "ru.vk.store",
+      "name": "RuStore",
       "riskLevel": "HIGH",
       "reasons": [
         "RuStore — магазин приложений экосистемы VK с доступом к установке и обновлению программ",
@@ -204,6 +224,7 @@
     },
     {
       "packageName": "ru.kinopoisk",
+      "name": "Кинопоиск",
       "riskLevel": "HIGH",
       "reasons": [
         "Кинопоиск — доступ к истории просмотров и рекомендациям под Яндекс-аккаунтом",
@@ -214,6 +235,7 @@
     },
     {
       "packageName": "ru.yandex.music",
+      "name": "Яндекс Музыка",
       "riskLevel": "HIGH",
       "reasons": [
         "Яндекс Музыка — история прослушиваний и музыкальные предпочтения в профиле Яндекса",
@@ -224,6 +246,7 @@
     },
     {
       "packageName": "ru.yandex.zen",
+      "name": "Дзен",
       "riskLevel": "HIGH",
       "reasons": [
         "Дзен — лента интересов и история чтения, привязанная к Яндекс-аккаунту",
@@ -234,6 +257,7 @@
     },
     {
       "packageName": "ru.rutube.app",
+      "name": "Rutube",
       "riskLevel": "HIGH",
       "reasons": [
         "Rutube — российский видеохостинг с историей просмотров и профилем пользователя",
@@ -244,6 +268,7 @@
     },
     {
       "packageName": "com.whatsapp",
+      "name": "WhatsApp",
       "riskLevel": "HIGH",
       "reasons": [
         "Принадлежит Meta: собирает метаданные переписки, список контактов и частоту использования",
@@ -254,6 +279,7 @@
     },
     {
       "packageName": "com.whatsapp.w4b",
+      "name": "WhatsApp Business",
       "riskLevel": "HIGH",
       "reasons": [
         "WhatsApp Business — те же метаданные и загрузка контактов, плюс бизнес-профиль и каталог",
@@ -264,6 +290,7 @@
     },
     {
       "packageName": "com.viber.voip",
+      "name": "Viber",
       "riskLevel": "HIGH",
       "reasons": [
         "Viber собирает контакты, метаданные звонков и сообщений",
@@ -274,6 +301,7 @@
     },
     {
       "packageName": "com.zhiliaoapp.musically",
+      "name": "TikTok",
       "riskLevel": "HIGH",
       "reasons": [
         "TikTok собирает данные устройства, поведение в ленте, геолокацию и жесты",
@@ -284,6 +312,7 @@
     },
     {
       "packageName": "com.instagram.android",
+      "name": "Instagram",
       "riskLevel": "HIGH",
       "reasons": [
         "Instagram (Meta) собирает контакты, геолокацию, историю просмотров и рекламные идентификаторы",
@@ -294,6 +323,7 @@
     },
     {
       "packageName": "com.facebook.katana",
+      "name": "Facebook",
       "riskLevel": "HIGH",
       "reasons": [
         "Facebook (Meta) собирает контакты, геолокацию, поведение и данные устройства",
@@ -304,6 +334,7 @@
     },
     {
       "packageName": "com.facebook.orca",
+      "name": "Messenger",
       "riskLevel": "HIGH",
       "reasons": [
         "Facebook Messenger (Meta) загружает адресную книгу и хранит метаданные переписки",
@@ -314,6 +345,7 @@
     },
     {
       "packageName": "com.snapchat.android",
+      "name": "Snapchat",
       "riskLevel": "HIGH",
       "reasons": [
         "Snapchat собирает геолокацию, контакты, поведение и рекламные идентификаторы",
@@ -324,6 +356,7 @@
     },
     {
       "packageName": "com.discord",
+      "name": "Discord",
       "riskLevel": "HIGH",
       "reasons": [
         "Discord собирает метаданные чатов, голосовых каналов и активность пользователя",
@@ -334,6 +367,7 @@
     },
     {
       "packageName": "com.reddit.frontpage",
+      "name": "Reddit",
       "riskLevel": "HIGH",
       "reasons": [
         "Reddit собирает историю просмотров, подписки, геолокацию и рекламные идентификаторы",
@@ -344,6 +378,7 @@
     },
     {
       "packageName": "com.twitter.android",
+      "name": "X",
       "riskLevel": "HIGH",
       "reasons": [
         "X (Twitter) собирает контакты, геолокацию, историю чтения и рекламные идентификаторы",
@@ -354,6 +389,7 @@
     },
     {
       "packageName": "com.instagram.barcelona",
+      "name": "Threads",
       "riskLevel": "HIGH",
       "reasons": [
         "Threads (Meta) связан с профилем Instagram и собирает те же данные о поведении и контактах",
@@ -364,6 +400,7 @@
     },
     {
       "packageName": "com.linkedin.android",
+      "name": "LinkedIn",
       "riskLevel": "HIGH",
       "reasons": [
         "LinkedIn собирает контакты, историю работы, геолокацию и активность",
@@ -374,6 +411,7 @@
     },
     {
       "packageName": "com.tencent.mm",
+      "name": "WeChat",
       "riskLevel": "HIGH",
       "reasons": [
         "WeChat собирает контакты, метаданные переписки, геолокацию и активность",
@@ -384,6 +422,7 @@
     },
     {
       "packageName": "com.tencent.mobileqq",
+      "name": "QQ",
       "riskLevel": "HIGH",
       "reasons": [
         "QQ собирает контакты, метаданные чатов и данные устройства",
@@ -394,6 +433,7 @@
     },
     {
       "packageName": "jp.naver.line.android",
+      "name": "LINE",
       "riskLevel": "HIGH",
       "reasons": [
         "LINE собирает контакты, метаданные переписки и рекламные идентификаторы",
@@ -404,6 +444,7 @@
     },
     {
       "packageName": "com.kakao.talk",
+      "name": "KakaoTalk",
       "riskLevel": "HIGH",
       "reasons": [
         "KakaoTalk загружает адресную книгу и собирает метаданные переписки",
@@ -414,6 +455,7 @@
     },
     {
       "packageName": "com.tinder",
+      "name": "Tinder",
       "riskLevel": "HIGH",
       "reasons": [
         "Tinder собирает точную геолокацию, фото, переписку и данные профиля",
@@ -424,6 +466,7 @@
     },
     {
       "packageName": "com.badoo.mobile",
+      "name": "Badoo",
       "riskLevel": "HIGH",
       "reasons": [
         "Badoo собирает геолокацию, фото, переписку и контакты",
@@ -434,6 +477,7 @@
     },
     {
       "packageName": "com.truecaller",
+      "name": "Truecaller",
       "riskLevel": "HIGH",
       "reasons": [
         "Truecaller загружает и индексирует всю адресную книгу, включая номера тех, кто не давал согласия",
@@ -444,6 +488,7 @@
     },
     {
       "packageName": "com.getcontact.getcontact",
+      "name": "Getcontact",
       "riskLevel": "HIGH",
       "reasons": [
         "Getcontact загружает адресную книгу и строит публичные теги для номеров",
@@ -454,6 +499,7 @@
     },
     {
       "packageName": "org.telegram.messenger",
+      "name": "Telegram",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Облачные чаты Telegram не имеют сквозного шифрования по умолчанию — переписка доступна серверу",
@@ -464,6 +510,7 @@
     },
     {
       "packageName": "org.thunderdog.challegram",
+      "name": "Telegram X",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Telegram X — клиент Telegram с теми же облачными чатами без сквозного шифрования по умолчанию",
@@ -474,6 +521,7 @@
     },
     {
       "packageName": "com.android.chrome",
+      "name": "Chrome",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Chrome синхронизирует историю, пароли и закладки с Google-аккаунтом",
@@ -484,6 +532,7 @@
     },
     {
       "packageName": "com.yandex.browser",
+      "name": "Яндекс Браузер",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Яндекс Браузер передаёт статистику и поисковые запросы в Яндекс-профиль",
@@ -494,6 +543,7 @@
     },
     {
       "packageName": "com.opera.browser",
+      "name": "Opera",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Opera синхронизирует данные с аккаунтом и собирает статистику использования",
@@ -504,6 +554,7 @@
     },
     {
       "packageName": "com.opera.mini.native",
+      "name": "Opera Mini",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Opera Mini пропускает трафик через серверы Opera и собирает статистику",
@@ -514,6 +565,7 @@
     },
     {
       "packageName": "com.microsoft.emmx",
+      "name": "Microsoft Edge",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Microsoft Edge синхронизирует историю и пароли с аккаунтом Microsoft",
@@ -524,6 +576,7 @@
     },
     {
       "packageName": "com.sec.android.app.sbrowser",
+      "name": "Samsung Internet",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Samsung Internet синхронизируется с Samsung-аккаунтом и собирает статистику",
@@ -534,6 +587,7 @@
     },
     {
       "packageName": "com.skype.raider",
+      "name": "Skype",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Skype (Microsoft) собирает контакты, метаданные звонков и телеметрию",
@@ -544,6 +598,7 @@
     },
     {
       "packageName": "us.zoom.videomeetings",
+      "name": "Zoom",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Zoom собирает данные устройства, встречи и статистику использования",
@@ -554,6 +609,7 @@
     },
     {
       "packageName": "com.microsoft.teams",
+      "name": "Microsoft Teams",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Microsoft Teams собирает телеметрию, контакты и данные встреч",
@@ -564,6 +620,7 @@
     },
     {
       "packageName": "com.google.android.gm",
+      "name": "Gmail",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Gmail хранит почту и вложения в Google-аккаунте и сканирует их для функций и рекламы",
@@ -574,6 +631,7 @@
     },
     {
       "packageName": "com.google.android.apps.photos",
+      "name": "Google Фото",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Google Фото загружает снимки в облако и анализирует лица, места и содержимое",
@@ -584,6 +642,7 @@
     },
     {
       "packageName": "com.google.android.apps.maps",
+      "name": "Google Карты",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Google Карты собирают точную геолокацию и историю перемещений",
@@ -594,6 +653,7 @@
     },
     {
       "packageName": "com.google.android.apps.docs",
+      "name": "Google Диск",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Google Диск хранит файлы в облаке и видит их содержимое и метаданные",
@@ -604,6 +664,7 @@
     },
     {
       "packageName": "com.google.android.googlequicksearchbox",
+      "name": "Google",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Приложение Google собирает историю поиска, голосовые запросы и геолокацию",
@@ -614,6 +675,7 @@
     },
     {
       "packageName": "com.google.android.apps.messaging",
+      "name": "Сообщения",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Google Сообщения имеют доступ к SMS и MMS и могут синхронизировать чаты",
@@ -624,6 +686,7 @@
     },
     {
       "packageName": "com.google.android.dialer",
+      "name": "Телефон",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Телефон Google видит журнал звонков, контакты и определение номера",
@@ -634,6 +697,7 @@
     },
     {
       "packageName": "com.google.android.calendar",
+      "name": "Календарь",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Google Календарь синхронизирует все события и напоминания с аккаунтом",
@@ -644,6 +708,7 @@
     },
     {
       "packageName": "com.google.android.apps.tachyon",
+      "name": "Google Meet",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Google Meet использует камеру, микрофон и аккаунт Google",
@@ -654,6 +719,7 @@
     },
     {
       "packageName": "com.google.android.youtube",
+      "name": "YouTube",
       "riskLevel": "MEDIUM",
       "reasons": [
         "YouTube собирает историю просмотров, подписки и рекламные идентификаторы",
@@ -664,6 +730,7 @@
     },
     {
       "packageName": "com.google.android.apps.youtube.music",
+      "name": "YouTube Music",
       "riskLevel": "MEDIUM",
       "reasons": [
         "YouTube Music собирает историю прослушиваний и музыкальные предпочтения",
@@ -674,6 +741,7 @@
     },
     {
       "packageName": "com.netflix.mediaclient",
+      "name": "Netflix",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Netflix собирает историю просмотров, устройства и рекламные идентификаторы",
@@ -684,6 +752,7 @@
     },
     {
       "packageName": "com.spotify.music",
+      "name": "Spotify",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Spotify собирает историю прослушиваний, контакты и данные устройства",
@@ -694,6 +763,7 @@
     },
     {
       "packageName": "tv.twitch.android.app",
+      "name": "Twitch",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Twitch собирает историю просмотров, чаты и рекламные идентификаторы",
@@ -704,6 +774,7 @@
     },
     {
       "packageName": "ru.ivi.client",
+      "name": "ivi",
       "riskLevel": "MEDIUM",
       "reasons": [
         "ivi собирает историю просмотров, данные устройства и рекламные идентификаторы",
@@ -714,6 +785,7 @@
     },
     {
       "packageName": "ru.okko.mobile",
+      "name": "Okko",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Okko собирает историю просмотров и данные устройства",
@@ -724,6 +796,7 @@
     },
     {
       "packageName": "ru.start.androidmobile",
+      "name": "Start",
       "riskLevel": "MEDIUM",
       "reasons": [
         "START собирает историю просмотров, устройство и рекламные идентификаторы",
@@ -734,6 +807,7 @@
     },
     {
       "packageName": "com.disney.disneyplus",
+      "name": "Disney+",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Disney+ собирает историю просмотров, устройство и рекламные идентификаторы",
@@ -744,6 +818,7 @@
     },
     {
       "packageName": "com.pinterest",
+      "name": "Pinterest",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Pinterest собирает интересы, историю поиска и рекламные идентификаторы",
@@ -754,6 +829,7 @@
     },
     {
       "packageName": "com.amazon.mShop.android.shopping",
+      "name": "Amazon",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Amazon собирает историю покупок, поиск, устройство и рекламные идентификаторы",
@@ -764,6 +840,7 @@
     },
     {
       "packageName": "com.ebay.mobile",
+      "name": "eBay",
       "riskLevel": "MEDIUM",
       "reasons": [
         "eBay собирает историю покупок, поиск и данные устройства",
@@ -774,6 +851,7 @@
     },
     {
       "packageName": "com.alibaba.aliexpresshd",
+      "name": "AliExpress",
       "riskLevel": "MEDIUM",
       "reasons": [
         "AliExpress собирает историю покупок, поиск, геолокацию и рекламные идентификаторы",
@@ -784,6 +862,7 @@
     },
     {
       "packageName": "com.booking",
+      "name": "Booking.com",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Booking собирает данные поездок, платёжные данные и геолокацию",
@@ -794,6 +873,7 @@
     },
     {
       "packageName": "com.airbnb.android",
+      "name": "Airbnb",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Airbnb собирает данные поездок, переписку с хозяевами и геолокацию",
@@ -804,6 +884,7 @@
     },
     {
       "packageName": "com.tripadvisor.tripadvisor",
+      "name": "Tripadvisor",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Tripadvisor собирает геолокацию, историю поиска и рекламные идентификаторы",
@@ -814,6 +895,7 @@
     },
     {
       "packageName": "com.deliveryclub.client",
+      "name": "Delivery Club",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Delivery Club собирает геолокацию, адреса доставки и историю заказов",
@@ -824,6 +906,7 @@
     },
     {
       "packageName": "ru.dublgis.dgismobile",
+      "name": "2ГИС",
       "riskLevel": "MEDIUM",
       "reasons": [
         "2ГИС собирает геолокацию, поисковые запросы и историю организаций",
@@ -834,6 +917,7 @@
     },
     {
       "packageName": "ee.mtakso.client",
+      "name": "Bolt",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Bolt собирает точную геолокацию, историю поездок и платёжные данные",
@@ -844,6 +928,7 @@
     },
     {
       "packageName": "com.ubercab",
+      "name": "Uber",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Uber собирает точную геолокацию, историю поездок и платёжные данные",
@@ -854,6 +939,7 @@
     },
     {
       "packageName": "ru.rzd.pass",
+      "name": "РЖД Пассажирам",
       "riskLevel": "MEDIUM",
       "reasons": [
         "РЖД собирает паспортные данные, историю поездок и геолокацию",
@@ -864,6 +950,7 @@
     },
     {
       "packageName": "com.waze",
+      "name": "Waze",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Waze постоянно использует точную геолокацию и передаёт её сообществу",
@@ -874,6 +961,7 @@
     },
     {
       "packageName": "com.speedtest.net",
+      "name": "Speedtest",
       "riskLevel": "MEDIUM",
       "reasons": [
         "Speedtest измеряет сеть, собирает геолокацию, устройство и рекламные идентификаторы",
@@ -884,6 +972,7 @@
     },
     {
       "packageName": "org.thoughtcrime.securesms",
+      "name": "Signal",
       "riskLevel": "LOW",
       "reasons": [
         "Signal использует сквозное шифрование и минимум метаданных",
@@ -894,6 +983,7 @@
     },
     {
       "packageName": "im.vector.app",
+      "name": "Element",
       "riskLevel": "LOW",
       "reasons": [
         "Element (Matrix) — сквозное шифрование и открытый исходный код",
@@ -904,6 +994,7 @@
     },
     {
       "packageName": "network.loki.messenger",
+      "name": "Session",
       "riskLevel": "LOW",
       "reasons": [
         "Session — сквозное шифрование и маршрутизация без привязки к номеру телефона",
@@ -914,6 +1005,7 @@
     },
     {
       "packageName": "org.briarproject.briar.android",
+      "name": "Briar",
       "riskLevel": "LOW",
       "reasons": [
         "Briar работает через P2P и Tor без центральных серверов",
@@ -924,6 +1016,7 @@
     },
     {
       "packageName": "im.molly.app",
+      "name": "Molly",
       "riskLevel": "LOW",
       "reasons": [
         "Molly — форк Signal с аппаратным шифрованием базы и минимумом метаданных",
@@ -934,6 +1027,7 @@
     },
     {
       "packageName": "chat.simplex.app",
+      "name": "SimpleX",
       "riskLevel": "LOW",
       "reasons": [
         "SimpleX Chat не использует идентификаторов пользователей и рекламы",
@@ -944,6 +1038,7 @@
     },
     {
       "packageName": "com.wire",
+      "name": "Wire",
       "riskLevel": "LOW",
       "reasons": [
         "Wire — сквозное шифрование, открытый исходный код, нет рекламы",
@@ -954,6 +1049,7 @@
     },
     {
       "packageName": "org.mozilla.firefox",
+      "name": "Firefox",
       "riskLevel": "LOW",
       "reasons": [
         "Firefox — открытый исходный код, встроенная блокировка трекеров",
@@ -964,6 +1060,7 @@
     },
     {
       "packageName": "org.mozilla.focus",
+      "name": "Firefox Focus",
       "riskLevel": "LOW",
       "reasons": [
         "Firefox Focus — приватный браузер с автоматической очисткой истории и блокировкой трекеров",
@@ -974,6 +1071,7 @@
     },
     {
       "packageName": "org.torproject.torbrowser",
+      "name": "Tor Browser",
       "riskLevel": "LOW",
       "reasons": [
         "Tor Browser скрывает IP и блокирует трекеры",
@@ -984,6 +1082,7 @@
     },
     {
       "packageName": "com.brave.browser",
+      "name": "Brave",
       "riskLevel": "LOW",
       "reasons": [
         "Brave — открытый исходный код со встроенной блокировкой рекламы и трекеров",
@@ -994,6 +1093,7 @@
     },
     {
       "packageName": "com.duckduckgo.mobile.android",
+      "name": "DuckDuckGo",
       "riskLevel": "LOW",
       "reasons": [
         "DuckDuckGo блокирует трекеры и не хранит историю поиска",
@@ -1004,6 +1104,7 @@
     },
     {
       "packageName": "ch.protonmail.android",
+      "name": "Proton Mail",
       "riskLevel": "LOW",
       "reasons": [
         "Proton Mail — сквозное шифрование почты и открытый исходный код",
@@ -1014,6 +1115,7 @@
     },
     {
       "packageName": "ch.protonvpn.android",
+      "name": "Proton VPN",
       "riskLevel": "LOW",
       "reasons": [
         "Proton VPN — открытый исходный код, нет рекламы и логов активности",
@@ -1024,6 +1126,7 @@
     },
     {
       "packageName": "com.x8bit.bitwarden",
+      "name": "Bitwarden",
       "riskLevel": "LOW",
       "reasons": [
         "Bitwarden — открытый исходный код, шифрование хранилища паролей на устройстве",
@@ -1034,6 +1137,7 @@
     },
     {
       "packageName": "com.kunzisoft.keepass.free",
+      "name": "KeePassDX",
       "riskLevel": "LOW",
       "reasons": [
         "KeePassDX — локальное хранилище паролей с открытым исходным кодом",
@@ -1044,6 +1148,7 @@
     },
     {
       "packageName": "org.fdroid.fdroid",
+      "name": "F-Droid",
       "riskLevel": "LOW",
       "reasons": [
         "F-Droid — открытый магазин только свободных приложений без рекламы и трекеров",
@@ -1054,6 +1159,7 @@
     },
     {
       "packageName": "com.aurora.store",
+      "name": "Aurora Store",
       "riskLevel": "LOW",
       "reasons": [
         "Aurora Store — открытый клиент магазина без сервисов Google и рекламы",
@@ -1064,6 +1170,7 @@
     },
     {
       "packageName": "org.videolan.vlc",
+      "name": "VLC",
       "riskLevel": "LOW",
       "reasons": [
         "VLC — открытый медиаплеер без рекламы и трекеров",
@@ -1074,6 +1181,7 @@
     },
     {
       "packageName": "org.schabi.newpipe",
+      "name": "NewPipe",
       "riskLevel": "LOW",
       "reasons": [
         "NewPipe — открытый клиент YouTube без аккаунта, рекламы и трекеров",
@@ -1084,6 +1192,7 @@
     },
     {
       "packageName": "net.osmand",
+      "name": "OsmAnd",
       "riskLevel": "LOW",
       "reasons": [
         "OsmAnd — офлайн-карты с открытым исходным кодом, без рекламы и трекеров",
@@ -1094,6 +1203,7 @@
     },
     {
       "packageName": "app.organicmaps",
+      "name": "Organic Maps",
       "riskLevel": "LOW",
       "reasons": [
         "Organic Maps — офлайн-карты с открытым исходным кодом, без рекламы",
@@ -1104,6 +1214,7 @@
     },
     {
       "packageName": "com.fsck.k9",
+      "name": "K-9 Mail",
       "riskLevel": "LOW",
       "reasons": [
         "K-9 Mail — открытый почтовый клиент без рекламы и трекеров",
@@ -1114,6 +1225,7 @@
     },
     {
       "packageName": "net.thunderbird.android",
+      "name": "Thunderbird",
       "riskLevel": "LOW",
       "reasons": [
         "Thunderbird — открытый почтовый клиент с шифрованием",
@@ -1124,6 +1236,7 @@
     },
     {
       "packageName": "com.beemdevelopment.aegis",
+      "name": "Aegis",
       "riskLevel": "LOW",
       "reasons": [
         "Aegis Authenticator — открытый локальный генератор кодов 2FA",
@@ -1134,6 +1247,7 @@
     },
     {
       "packageName": "com.termux",
+      "name": "Termux",
       "riskLevel": "LOW",
       "reasons": [
         "Termux — открытый терминал Linux без рекламы и трекеров",
@@ -1144,6 +1258,7 @@
     },
     {
       "packageName": "us.spotco.fennec_dos",
+      "name": "Fennec F-Droid",
       "riskLevel": "LOW",
       "reasons": [
         "Mull — приватный форк Firefox с усиленной защитой от отпечатков и трекеров",
@@ -1154,6 +1269,7 @@
     },
     {
       "packageName": "org.fossify.calendar",
+      "name": "Fossify Calendar",
       "riskLevel": "LOW",
       "reasons": [
         "Fossify Calendar — открытый календарь без рекламы и трекеров",
@@ -1164,6 +1280,7 @@
     },
     {
       "packageName": "com.nextcloud.client",
+      "name": "Nextcloud",
       "riskLevel": "LOW",
       "reasons": [
         "Nextcloud — открытое облако, которое можно разместить на своём сервере",

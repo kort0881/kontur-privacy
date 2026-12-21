@@ -32,6 +32,7 @@ import com.kontur.privacy.data.remote.ExodusMapper
 import com.kontur.privacy.data.remote.RiskApi
 import com.kontur.privacy.domain.model.AppRiskReport
 import com.kontur.privacy.domain.model.RiskLevel
+import com.kontur.privacy.domain.model.RiskyEntry
 import com.kontur.privacy.domain.model.Tracker
 import com.kontur.privacy.domain.repository.RiskRepository
 import javax.inject.Inject
@@ -87,6 +88,16 @@ class RiskRepositoryImpl @Inject constructor(
                 null
             }
         }.toMap()
+    }
+
+    override suspend fun riskyEntries(): List<RiskyEntry> = withContext(Dispatchers.IO) {
+        ensureSeeded()
+        dao.getAll().mapNotNull { entity ->
+            val level = RiskLevel.fromString(entity.riskLevel)
+            if (level != RiskLevel.HIGH && level != RiskLevel.MEDIUM) return@mapNotNull null
+            val name = entity.name.takeIf { it.isNotBlank() } ?: entity.packageName
+            RiskyEntry(packageName = entity.packageName, name = name, riskLevel = level)
+        }
     }
 
     override suspend fun refreshFromRemote(): Result<Unit> = withContext(Dispatchers.IO) {

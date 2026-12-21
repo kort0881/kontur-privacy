@@ -29,6 +29,7 @@ data class RiskDatabaseDto(
 @Serializable
 data class RiskEntryDto(
     val packageName: String,
+    val name: String = "",
     val riskLevel: String,
     val reasons: List<String> = emptyList(),
     val recommendation: String = "",

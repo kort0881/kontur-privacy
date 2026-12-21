@@ -19,6 +19,7 @@ package com.kontur.privacy.domain.repository
 
 import com.kontur.privacy.domain.model.AppRiskReport
 import com.kontur.privacy.domain.model.RiskLevel
+import com.kontur.privacy.domain.model.RiskyEntry
 import com.kontur.privacy.domain.model.Tracker
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -37,6 +38,12 @@ interface RiskRepository {
      * поэтому смотрим только в базу вердиктов.
      */
     suspend fun riskyVerdicts(): Map<String, RiskLevel> = emptyMap()
+
+    /**
+     * Записи базы с риском HIGH/MEDIUM вместе с человеческими названиями —
+     * нужны перехвату ДО установки: магазин показывает на экране только название.
+     */
+    suspend fun riskyEntries(): List<RiskyEntry> = emptyList()
 
     /** Обновляет локальный кэш вердиктов из удалённой базы. */
     suspend fun refreshFromRemote(): Result<Unit>

@@ -67,6 +67,13 @@ class PreInstallAccessibilityService : AccessibilityService() {
     @Volatile
     private var risky: Map<String, RiskLevel> = emptyMap()
 
+    /** Название (lowercase) -> пакет и уровень: магазины показывают только название. */
+    @Volatile
+    private var riskyNames: Map<String, Pair<String, RiskLevel>> = emptyMap()
+
+    @Volatile
+    private var cacheLoadedAt = 0L
+
     /** Пакет -> время последнего показа оверлея (дедупликация 5 минут). */
     private val lastShown = mutableMapOf<String, Long>()
 
@@ -80,7 +87,31 @@ class PreInstallAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         // Служба доступности держит процесс живым — отдельный foreground-монитор не нужен.
         ProtectionPrefs.syncMonitor(this)
-        scope.launch { risky = runCatching { repository.riskyVerdicts() }.getOrDefault(emptyMap()) }
+        scope.launch { loadCache() }
+    }
+
+    private suspend fun loadCache() {
+        val entries = runCatching { repository.riskyEntries() }.getOrDefault(emptyList())
+        if (entries.isEmpty()) return
+        val byPkg = HashMap<String, RiskLevel>(entries.size)
+        val byName = HashMap<String, Pair<String, RiskLevel>>(entries.size)
+        entries.forEach { entry ->
+            byPkg[entry.packageName] = entry.riskLevel
+            val name = entry.name.trim().lowercase()
+            // Короткие названия («X», «VK») слишком часто встречаются на экране — пропускаем.
+            if (name.length >= 3) byName[name] = entry.packageName to entry.riskLevel
+            // Пакет уже известен системе (обновление) — его ярлык тоже кладём в индекс названий.
+            val label = runCatching {
+                val info = packageManager.getApplicationInfo(entry.packageName, 0)
+                packageManager.getApplicationLabel(info).toString().trim().lowercase()
+            }.getOrNull()
+            if (!label.isNullOrEmpty() && label.length >= 3) {
+                byName.putIfAbsent(label, entry.packageName to entry.riskLevel)
+            }
+        }
+        risky = byPkg
+        riskyNames = byName
+        cacheLoadedAt = System.currentTimeMillis()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -93,20 +124,34 @@ class PreInstallAccessibilityService : AccessibilityService() {
         val texts = collectTexts(root)
         if (texts.isEmpty()) return
 
-        val verdicts = risky
-        if (verdicts.isEmpty()) {
-            scope.launch { risky = runCatching { repository.riskyVerdicts() }.getOrDefault(emptyMap()) }
-            return
+        val stale = System.currentTimeMillis() - cacheLoadedAt > CACHE_TTL_MS
+        if (risky.isEmpty() || riskyNames.isEmpty() || stale) {
+            scope.launch { loadCache() }
         }
+        val verdicts = risky
+        val names = riskyNames
+        if (verdicts.isEmpty()) return
 
-        val matched = findMatch(texts, verdicts) ?: return
-        val (pkg, level) = matched
+        // Оверлей только когда на экране одновременно есть название из базы И кнопка
+        // установки — иначе ловим ложные срабатывания при скролле ленты магазина.
+        if (!hasInstallButton(texts)) return
+
+        val matched = findMatch(texts, verdicts, names) ?: return
+        val (pkg, info) = matched
+        val level = info.first
+        val displayName = info.second
         val now = System.currentTimeMillis()
         val last = lastShown[pkg] ?: 0L
         if (now - last < DEDUP_WINDOW_MS) return
         lastShown[pkg] = now
-        showOverlay(pkg, level)
+        showOverlay(pkg, level, displayName)
     }
+
+    private fun hasInstallButton(texts: List<String>): Boolean =
+        texts.any { raw ->
+            val t = raw.trim()
+            INSTALL_BUTTONS.any { it.equals(t, ignoreCase = true) }
+        }
 
     override fun onInterrupt() = Unit
 
@@ -124,26 +169,20 @@ class PreInstallAccessibilityService : AccessibilityService() {
     private fun findMatch(
         texts: List<String>,
         verdicts: Map<String, RiskLevel>,
-    ): Pair<String, RiskLevel>? {
+        names: Map<String, Pair<String, RiskLevel>>,
+    ): Pair<String, Pair<RiskLevel, String>>? {
         for (raw in texts) {
             val text = raw.trim()
             if (text.isEmpty()) continue
-            // Точный ID пакета на экране (установщик часто показывает его под названием).
-            verdicts[text]?.let { return text to it }
-            // ID может идти внутри строки («Приложение com.example...»).
+            // 1) Человеческое название из базы («MAX», «ВКонтакте», «ТамТам»).
+            val norm = text.lowercase().replace(Regex("\\s+"), " ")
+            names[norm]?.let { (pkg, level) -> return pkg to (level to text) }
+            // 2) Точный ID пакета на экране (установщик часто показывает его под названием).
+            verdicts[text]?.let { return text to (it to text) }
+            // 3) ID внутри строки («Приложение com.example...»).
             if (text.contains('.')) {
                 for ((pkg, level) in verdicts) {
-                    if (text.contains(pkg, ignoreCase = true)) return pkg to level
-                }
-            }
-            // Название приложения: сверяем с ярлыком, если пакет уже известен системе (обновления).
-            for ((pkg, level) in verdicts) {
-                val label = runCatching {
-                    val info = packageManager.getApplicationInfo(pkg, 0)
-                    packageManager.getApplicationLabel(info).toString()
-                }.getOrNull() ?: continue
-                if (label.length >= 3 && text.equals(label, ignoreCase = true)) {
-                    return pkg to level
+                    if (text.contains(pkg, ignoreCase = true)) return pkg to (level to pkg)
                 }
             }
         }
@@ -171,7 +210,7 @@ class PreInstallAccessibilityService : AccessibilityService() {
         return out
     }
 
-    private fun showOverlay(packageName: String, level: RiskLevel) {
+    private fun showOverlay(packageName: String, level: RiskLevel, displayName: String) {
         // Если уже висит оверлей по этому же пакету — не дублируем.
         if (overlayView != null && overlayPackage == packageName) return
         removeOverlay()
@@ -207,7 +246,7 @@ class PreInstallAccessibilityService : AccessibilityService() {
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         }
         val body = TextView(this).apply {
-            text = "$packageName — установка не рекомендована. Контур предупреждает до установки."
+            text = "$displayName — установка не рекомендована. Контур предупреждает до установки."
             setTextColor(Color.parseColor("#333333"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             maxLines = 3
@@ -275,6 +314,10 @@ class PreInstallAccessibilityService : AccessibilityService() {
     companion object {
         private const val DEDUP_WINDOW_MS = 5L * 60 * 1000
         private const val MAX_NODES = 400
+        private const val CACHE_TTL_MS = 10L * 60 * 1000
+
+        /** Кнопки, подтверждающие, что на экране именно карточка перед установкой. */
+        private val INSTALL_BUTTONS = setOf("Установить", "Install", "Обновить", "Update")
 
         /** Установщики пакетов и магазины, где показываются карточки приложений. */
         val WATCHED_PACKAGES = setOf(

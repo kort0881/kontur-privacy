@@ -18,6 +18,7 @@
 package com.kontur.privacy
 
 import android.app.Application
+import com.kontur.privacy.core.notify.ProtectionPrefs
 import com.kontur.privacy.core.notify.RiskDbPrefs
 import com.kontur.privacy.domain.repository.RiskRepository
 import dagger.hilt.android.HiltAndroidApp
@@ -37,6 +38,9 @@ class KonturApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // При любом старте процесса возвращаем железную страховку — foreground-монитор
+        // PACKAGE_ADDED, даже если службу доступности выключили или сбросила система.
+        appScope.launch { runCatching { ProtectionPrefs.syncMonitor(this@KonturApp) } }
         // Фоновое обновление базы рисков раз в сутки. Любая ошибка сети глотается:
         // приложение продолжает работать на встроенных 117 вердиктах.
         val lastSync = RiskDbPrefs.lastSyncMs(this)

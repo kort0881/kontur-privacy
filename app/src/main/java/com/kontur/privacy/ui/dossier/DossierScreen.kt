@@ -264,12 +264,17 @@ fun DossierScreen(
                 if (showOemOptions) {
                     AlertDialog(
                         onDismissRequest = { showOemOptions = false },
-                        title = { Text(if (isXiaomi) "Спрятать в Сейф" else "Спрятать в Сейф") },
+                        title = {
+                            Text(
+                                if (isXiaomi) "Как перенести ${report.appLabel} во Второе пространство"
+                                else "Спрятать в Сейф",
+                            )
+                        },
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(
                                     text = if (isXiaomi) {
-                                        SafeProfileManager.XIAOMI_SECOND_SPACE_STEPS
+                                        SafeProfileManager.xiaomiTransferSteps(report.appLabel)
                                     } else {
                                         SafeProfileManager.SAMSUNG_SECURE_FOLDER_STEPS
                                     },
@@ -277,19 +282,35 @@ fun DossierScreen(
                                 )
                                 Button(
                                     onClick = {
-                                        showOemOptions = false
                                         if (isXiaomi) {
+                                            // Диалог оставляем открытым: после возврата из
+                                            // Второго пространства пользователь сразу увидит шаг 3.
                                             SafeProfileManager.openXiaomiSecondSpace(context)
                                         } else {
+                                            showOemOptions = false
                                             SafeProfileManager.openSamsungSecureFolder(context)
                                         }
                                     },
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Text(
-                                        if (isXiaomi) "Открыть Второе пространство Xiaomi"
+                                        if (isXiaomi) "Открыть Второе пространство"
                                         else "Открыть Защищённую папку",
                                     )
+                                }
+                                if (isXiaomi) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            showOemOptions = false
+                                            SafeProfileManager.offerDeleteFromPersonal(
+                                                context,
+                                                report.packageName,
+                                            )
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text("Удалить с основного телефона")
+                                    }
                                 }
                                 OutlinedButton(
                                     onClick = {
