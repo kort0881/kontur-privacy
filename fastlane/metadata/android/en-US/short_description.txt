@@ -1,0 +1,1 @@
+Offline Android privacy audit, pre-install tracker alerts & app isolation

@@ -1,0 +1,21 @@
+Kontur shows what the apps you install know about you, and helps keep dangerous apps out of your phone.
+
+What the app does
+
+• Pre-install check. When you open an app page in a store and tap "Install", Kontur recognises the app name from its built-in database and warns you about the risk before anything is installed: a red or yellow badge and short, plain-language reasons.
+
+• Post-install check. The "Traffic light" screen sorts your apps into three groups — red, yellow and green. Each app's dossier lists its requested permissions, dangerous combinations (contacts + location + microphone, SMS + internet, background location and more), a clear recommendation, and which permissions to revoke with a shortcut to the right Android settings screen. Freshly installed apps are marked NEW.
+
+• Offline tracker scanner. Kontur unpacks installed APKs itself and looks for 40+ known tracker SDKs (Firebase Analytics, AppMetrica, AppsFlyer, MyTracker and others) right on the device, with no internet. If you add an Exodus Privacy token in settings, the "Check trackers" button also queries the public Exodus API.
+
+• A database of 117+ apps. Verdicts are bundled with the app and refreshed in the background once a day from a public directory. Without a network connection the built-in database keeps working.
+
+• Safe. Risky apps can be isolated: "Kontur Safe" moves an app into a separate Android work profile where it cannot see your data. If a work profile is not available on your device, Kontur offers Xiaomi "Second Space" (MIUI / HyperOS), Samsung "Secure Folder", or "Light Safe" — a quick audit of granted dangerous permissions with a shortcut to the relevant settings card.
+
+• 100% local. Lists of installed apps, text read by the accessibility service and any personal data stay on your device and are never sent anywhere. There is no analytics, no ads and no trackers in the app. Network access is used only to download the public database.json directory and, if you provide a token, to query Exodus Privacy.
+
+• Open source. Licensed under GNU GPLv3; the source code is public on GitHub.
+
+Risk scores are informational only and are based on public registries and on the permissions an app requests from the OS. They are not a security audit or legal advice — the decision is always yours.
+
+Website: dostupnety.website · Telegram: @kibersosnew · Source code: github.com/kort0881/kontur-privacy

@@ -1,0 +1,6 @@
+v1.0.0 — first public release.
+• Pre-install check: risk warning before the app lands on your phone
+• Offline scanner for 40+ trackers right inside APKs, no internet needed
+• Database of 117+ apps with background updates from a public directory
+• Safe: isolation into a work profile / Second Space
+• 100% local, no analytics; open source under GPLv3
