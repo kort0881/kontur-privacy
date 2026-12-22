@@ -1,7 +1,21 @@
 # CHECKPOINT — проект «Контур»
 
-Обновлено: 2026-12-21 (релиз v1.0.0 завершён). Рабочее дерево чистое, всё запушено в
-https://github.com/kort0881/kontur-privacy (ветка main).
+Обновлено: 2026-12-22 (релиз v1.0.0 завершён, каналы распространения зафиксированы).
+Рабочее дерево чистое, всё запушено в https://github.com/kort0881/kontur-privacy (ветка main).
+
+## РАСПРОСТРАНЕНИЕ (основной канал — GitHub Releases)
+
+- **IzzyOnDroid: заявка ОТКЛОНЕНА.** Причина — жёсткая AI-политика Codeberg
+  (правило «Substantial LLM assistance»): проект не проходит по критериям хостинга
+  на Codeberg. В основной F-Droid MR не подавать, пока политика Codeberg не изменится.
+- **Основной канал распространения и автообновлений:** GitHub Releases
+  (https://github.com/kort0881/kontur-privacy/releases) + **Obtainium** для
+  продвинутых пользователей (автообновление ставится из релизов GitHub по тегу).
+  Новые версии публиковать там же: тег → APK в ассетах релиза.
+- **Массовая аудитория:** сайт https://dostupnety.website (страница «Контур» со ссылкой
+  на последний релиз) и Telegram-канал https://t.me/kibersosnew (@kibersosnew).
+- Fastlane-метаданные в репозитории оставлены (не вредят, пригодятся, если появится
+  другой каталог или политика Codeberg смягчится).
 
 ## ТЕКУЩИЙ СТАТУС: v1.0.0 ВЫПУЩЕН
 
@@ -16,8 +30,9 @@ https://github.com/kort0881/kontur-privacy (ветка main).
   `0380b9bf5ab5ad7a7ea56889e4038da41812dbcf63544b2725c8a5ee21f39fef`
 - Каталоги: Fastlane-метаданные добавлены (`fastlane/metadata/android/{ru-RU,en-US}`:
   title, short_description, full_description, changelogs/1.txt, images/icon.png 512x512).
-  Заявка в IzzyOnDroid отправлена (codeberg.org/IzzyOnDroid/repodata, issues, шаблон
-  «App Inclusion Request») — ожидает ревью. В основной F-Droid MR ещё НЕ подавался.
+  Заявка в IzzyOnDroid (codeberg.org/IzzyOnDroid/repodata, issues, шаблон
+  «App Inclusion Request») **отклонена**: жёсткая AI-политика Codeberg
+  (Substantial LLM assistance). В F-Droid MR не подан — канал закрыт по той же причине.
 - Копия релиза на Рабочем столе Windows: `C:\Users\aleksandr\Desktop\Kontur-Release-v1.0.0\`
   (APK, Kontur-v1.0.0-SHA256.txt, database.json, PRIVATE_KEY_BACKUP/).
 
@@ -129,9 +144,9 @@ fb43d0d feat: overlay warning, Radar grid with NEW, offline tracker scanner
   локальный скан трекеров. Проверено владельцем на Xiaomi: перехват до установки
   и «Второе пространство».
 - Зеркало https://dostupnety.website/kontur/database.json нужно выложить.
-- Ждём ревью IzzyOnDroid; после принятия — MR в fdroiddata (metadata/com.kontur.privacy.yml,
-  License GPL-3.0-or-later, RepoType git, Repo https://github.com/kort0881/kontur-privacy.git,
-  тег v1.0.0, AntiFeatures: Accessibility/DeviceAdmin по необходимости).
+- Каталоги (IzzyOnDroid/F-Droid) закрыты: отказ из-за AI-политики Codeberg. Распространение —
+  GitHub Releases (+ Obtainium), сайт dostupnety.website, Telegram @kibersosnew. Если политика
+  Codeberg смягчится — можно вернуться к заявке (Fastlane-метаданные уже готовы).
 - Видео/скриншоты и featureGraphic для каталогов (см. Roadmap п.1).
 
 ## ЗАВЕРШЕНИЕ СЕССИИ

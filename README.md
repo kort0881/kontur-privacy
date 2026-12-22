@@ -15,6 +15,19 @@ Telegram [@kibersosnew](https://t.me/kibersosnew). В шапке и раздел
 [Exodus Privacy](https://exodus-privacy.eu.org/) (база трекеров и разрешений):
 формат вердиктов и модель разрешений не конфликтуют с ними, данные можно объединять.
 
+## Где скачать и обновления
+
+- **GitHub Releases** (основной канал и автообновления):
+  https://github.com/kort0881/kontur-privacy/releases — APK прикрепляется к каждому релизу.
+- **Obtainium** (для продвинутых пользователей): добавьте URL репозитория
+  `https://github.com/kort0881/kontur-privacy` — приложение будет само ставить новые
+  версии из GitHub Releases.
+- **Массовая аудитория:** сайт https://dostupnety.website и Telegram-канал
+  [@kibersosnew](https://t.me/kibersosnew) — анонсы версий и ссылка на скачивание.
+
+Каталоги приложений (IzzyOnDroid/F-Droid) не используются: заявка отклонена из-за
+AI-политики Codeberg (Substantial LLM assistance).
+
 ## Возможности
 
 - Список пользовательских приложений (системные исключены) через `PackageManager`.
